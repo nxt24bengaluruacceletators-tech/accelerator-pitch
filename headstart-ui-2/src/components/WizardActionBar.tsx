@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
  */
 export function WizardActionBar({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 -mx-4 mt-6 flex flex-wrap justify-end gap-3 border-t border-gray-100 bg-white/95 px-4 py-4 backdrop-blur sm:-mx-0 sm:rounded-t-xl sm:px-5">
+    <div className="sticky bottom-0 -mx-4 mt-6 flex flex-wrap justify-end gap-3 border-t border-gray-100 bg-white/95 px-4 py-4 backdrop-blur md:-mx-8 md:px-8">
       {children}
     </div>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../../components/AppLayout'
+import { Breadcrumb } from '../../components/Breadcrumb'
 import { WizardStepper } from '../../components/WizardStepper'
 import { usePackWizard } from '../../state/PackWizardContext'
 import { useAnalysis, STEP_LABELS } from '../../state/AnalysisContext'
@@ -44,7 +45,7 @@ export default function Analysing() {
 
   return (
     <AppLayout>
-      <p className="text-xs text-gray-400">Dashboard / {pack?.title ?? 'New pack'}</p>
+      <Breadcrumb items={[{ label: 'Dashboard', to: '/packs' }, { label: pack?.title ?? 'New pack' }]} />
       <h1 className="text-2xl font-semibold text-gray-900">Building your starter pack</h1>
       <p className="mt-1 text-sm text-gray-500">
         Reading the RFP and searching your approved library. Nothing is invented: gaps are flagged. You can leave

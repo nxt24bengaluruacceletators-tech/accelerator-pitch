@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../../components/AppLayout'
+import { Breadcrumb } from '../../components/Breadcrumb'
 import { WizardStepper } from '../../components/WizardStepper'
 import { WizardActionBar } from '../../components/WizardActionBar'
 import { Button } from '../../components/Button'
@@ -59,7 +60,7 @@ export default function Upload() {
 
   return (
     <AppLayout>
-      <p className="text-xs text-gray-400">Dashboard / New pitch pack</p>
+      <Breadcrumb items={[{ label: 'Dashboard', to: '/packs' }, { label: 'New pitch pack' }]} />
       <h1 className="text-2xl font-semibold text-gray-900">Upload the RFP</h1>
       <p className="mt-1 text-sm text-gray-500">
         Headstart reads the RFP, then builds a sourced starter pack from your approved library.

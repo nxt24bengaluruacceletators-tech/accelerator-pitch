@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
 import { LogoMark } from './LogoMark'
 import {
@@ -46,9 +46,15 @@ function NavLinks({ onNavigate, collapsed }: { onNavigate?: () => void; collapse
   )
 }
 
-function Brand({ collapsed }: { collapsed?: boolean }) {
+// The logo mark is a real router Link back to the Dashboard, not a
+// decorative element — clicking it from anywhere in the app takes you home.
+function Brand({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   return (
-    <div className={`flex items-center gap-2 px-1 ${collapsed ? 'justify-center' : ''}`}>
+    <Link
+      to="/packs"
+      onClick={onNavigate}
+      className={`flex items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-gray-50 ${collapsed ? 'justify-center' : ''}`}
+    >
       <LogoMark size={32} className="shrink-0 rounded-lg" />
       {!collapsed && (
         <div>
@@ -56,7 +62,7 @@ function Brand({ collapsed }: { collapsed?: boolean }) {
           <p className="text-xs text-gray-400">Pitch Starter Pack</p>
         </div>
       )}
-    </div>
+    </Link>
   )
 }
 
@@ -152,7 +158,7 @@ export function AppLayout({ children, header }: { children: ReactNode; header?: 
           />
           <div className="relative flex h-full w-72 max-w-[85vw] flex-col gap-4 bg-white p-4 shadow-xl">
             <div className="flex items-center justify-between">
-              <Brand />
+              <Brand onNavigate={() => setDrawerOpen(false)} />
               <button
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close"
@@ -167,45 +173,44 @@ export function AppLayout({ children, header }: { children: ReactNode; header?: 
         </div>
       )}
 
-      <div className="mx-auto flex w-full max-w-[1500px] flex-1 overflow-hidden md:gap-6 md:px-6 md:py-6">
-        {/* Desktop sidebar — sticky for the full viewport height so it
-            never scrolls away, with a collapse toggle for icon-only mode. */}
-        <aside
-          className={`hidden shrink-0 flex-col gap-6 overflow-y-auto md:flex md:h-full ${
-            collapsed ? 'w-16' : 'w-64'
-          } transition-[width] duration-150`}
+      {/* Desktop sidebar — a distinct white panel (vs. the gray-50 content
+          area) with a 1px right divider, sticky for the full viewport
+          height, with a collapse toggle for icon-only mode. */}
+      <aside
+        className={`hidden shrink-0 flex-col gap-6 overflow-y-auto border-r border-gray-200 bg-white px-3 py-5 md:flex md:h-full ${
+          collapsed ? 'w-16' : 'w-64'
+        } transition-[width] duration-150`}
+      >
+        <Brand collapsed={collapsed} />
+        <NavLinks collapsed={collapsed} />
+        <SidebarFooter collapsed={collapsed} />
+        <button
+          onClick={() => setCollapsed((c) => !c)}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="mt-2 flex h-9 w-9 items-center justify-center self-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600"
         >
-          <div className="flex items-center justify-between">
-            <Brand collapsed={collapsed} />
-          </div>
-          <NavLinks collapsed={collapsed} />
-          <SidebarFooter collapsed={collapsed} />
-          <button
-            onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="mt-2 flex h-9 w-9 items-center justify-center self-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-          >
-            <ChevronRight
-              width={16}
-              height={16}
-              className={`transition-transform ${collapsed ? '' : 'rotate-180'}`}
-            />
-          </button>
-        </aside>
+          <ChevronRight
+            width={16}
+            height={16}
+            className={`transition-transform ${collapsed ? '' : 'rotate-180'}`}
+          />
+        </button>
+      </aside>
 
-        {/* Content column scrolls independently of the sidebar. The
-            optional `header` slot (page title + summary cards, e.g. on the
-            Dashboard) stays pinned to the top of this scroll area while
-            the rest of `children` scrolls underneath it. */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto px-4 py-5 md:px-0 md:py-0">
-          {header && (
-            <div className="sticky top-0 z-10 -mx-4 bg-gray-50 px-4 pb-4 md:mx-0 md:px-0">{header}</div>
-          )}
-          <div className="flex-1">{children}</div>
+      {/* Content column scrolls independently of the sidebar. It's a plain
+          (non-flex) scroll container on purpose: a sticky `header` slot
+          (page title + summary cards, e.g. on the Dashboard) and a sticky
+          footer/action bar further down both rely on normal block-flow
+          sticky behavior relative to this scrolling ancestor, which is
+          simpler to reason about than nesting more flex-grow containers. */}
+      <main className="min-w-0 flex-1 overflow-y-auto bg-gray-50">
+        <div className="mx-auto w-full max-w-[1200px] px-4 py-5 md:px-8 md:py-6">
+          {header && <div className="sticky top-0 z-10 -mx-4 bg-gray-50 px-4 pb-4 md:-mx-8 md:px-8">{header}</div>}
+          {children}
           <Footer />
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }
