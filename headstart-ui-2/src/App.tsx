@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './state/AuthContext'
+import { AnalysisProvider } from './state/AnalysisContext'
 import { PackWizardProvider } from './state/PackWizardContext'
 
 const SignIn = lazy(() => import('./pages/SignIn'))
@@ -45,35 +46,42 @@ function WizardRoute({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <AuthProvider>
-      {/* In local dev, nginx keeps /app/8512/ in the address bar while
-          stripping it before proxying to this dev server, so BrowserRouter
-          needs that prefix to compute matches. The CloudFront-hosted build
-          is served from the domain root, so it uses no basename. */}
-      <BrowserRouter basename={import.meta.env.DEV ? '/app/8512' : '/'}>
-        <Suspense fallback={<PageFallback />}>
-          <Routes>
-            <Route path="/" element={<Navigate to="/packs" replace />} />
-            <Route path="/sign-in" element={<SignIn />} />
-            <Route path="/packs" element={<RequireAuth><Dashboard /></RequireAuth>} />
-            <Route path="/library" element={<RequireAuth><Library /></RequireAuth>} />
-            <Route path="/activity" element={<RequireAuth><ActivityLog /></RequireAuth>} />
-            <Route path="/help" element={<RequireAuth><Help /></RequireAuth>} />
-            <Route path="/explore" element={<RequireAuth><Explore /></RequireAuth>} />
+      {/* AnalysisProvider is mounted once here, above the router, so an
+          in-flight RFP analysis (its fetch/SSE stream) keeps running when
+          the user navigates to another route — it used to live inside the
+          per-route Analysing component, which aborted the request as soon
+          as you left that page. */}
+      <AnalysisProvider>
+        {/* In local dev, nginx keeps /app/8512/ in the address bar while
+            stripping it before proxying to this dev server, so BrowserRouter
+            needs that prefix to compute matches. The CloudFront-hosted build
+            is served from the domain root, so it uses no basename. */}
+        <BrowserRouter basename={import.meta.env.DEV ? '/app/8512' : '/'}>
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
+              <Route path="/" element={<Navigate to="/packs" replace />} />
+              <Route path="/sign-in" element={<SignIn />} />
+              <Route path="/packs" element={<RequireAuth><Dashboard /></RequireAuth>} />
+              <Route path="/library" element={<RequireAuth><Library /></RequireAuth>} />
+              <Route path="/activity" element={<RequireAuth><ActivityLog /></RequireAuth>} />
+              <Route path="/help" element={<RequireAuth><Help /></RequireAuth>} />
+              <Route path="/explore" element={<RequireAuth><Explore /></RequireAuth>} />
 
-            <Route path="/packs/:packId/upload" element={<WizardRoute><Upload /></WizardRoute>} />
-            <Route path="/packs/:packId/analysing" element={<WizardRoute><Analysing /></WizardRoute>} />
-            <Route path="/packs/:packId/brief" element={<WizardRoute><Brief /></WizardRoute>} />
-            <Route path="/packs/:packId/past-work" element={<WizardRoute><PastWork /></WizardRoute>} />
-            <Route path="/packs/:packId/experts" element={<WizardRoute><Experts /></WizardRoute>} />
-            <Route path="/packs/:packId/outline" element={<WizardRoute><Outline /></WizardRoute>} />
-            <Route path="/packs/:packId/review" element={<WizardRoute><Review /></WizardRoute>} />
-            <Route path="/packs/:packId/export" element={<WizardRoute><Export /></WizardRoute>} />
-            <Route path="/packs/:packId/done" element={<WizardRoute><Done /></WizardRoute>} />
+              <Route path="/packs/:packId/upload" element={<WizardRoute><Upload /></WizardRoute>} />
+              <Route path="/packs/:packId/analysing" element={<WizardRoute><Analysing /></WizardRoute>} />
+              <Route path="/packs/:packId/brief" element={<WizardRoute><Brief /></WizardRoute>} />
+              <Route path="/packs/:packId/past-work" element={<WizardRoute><PastWork /></WizardRoute>} />
+              <Route path="/packs/:packId/experts" element={<WizardRoute><Experts /></WizardRoute>} />
+              <Route path="/packs/:packId/outline" element={<WizardRoute><Outline /></WizardRoute>} />
+              <Route path="/packs/:packId/review" element={<WizardRoute><Review /></WizardRoute>} />
+              <Route path="/packs/:packId/export" element={<WizardRoute><Export /></WizardRoute>} />
+              <Route path="/packs/:packId/done" element={<WizardRoute><Done /></WizardRoute>} />
 
-            <Route path="*" element={<Navigate to="/packs" replace />} />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
+              <Route path="*" element={<Navigate to="/packs" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </AnalysisProvider>
     </AuthProvider>
   )
 }

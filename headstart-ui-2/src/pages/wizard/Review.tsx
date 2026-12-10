@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../../components/AppLayout'
 import { WizardStepper } from '../../components/WizardStepper'
 import { Button } from '../../components/Button'
+import { WizardActionBar } from '../../components/WizardActionBar'
 import { Sheet } from '../../components/Sheet'
 import { SourceBadge, StatusPill } from '../../components/Badges'
 import { usePackWizard } from '../../state/PackWizardContext'
@@ -125,12 +126,12 @@ export default function Review() {
 
       <p className="mt-3 text-xs text-gray-400">Statements that are not approved stay out of the export.</p>
 
-      <div className="mt-6 flex justify-end gap-3">
+      <WizardActionBar>
         <Button onClick={() => navigate(`/packs/${packId}/outline`)}>Back</Button>
         <Button variant="primary" onClick={() => void continueToExport()}>
           Continue to export
         </Button>
-      </div>
+      </WizardActionBar>
 
       <Sheet open={!!active} onClose={() => setActiveKey(null)} eyebrow="Retrieval evidence" title="Statement detail">
         {active && (

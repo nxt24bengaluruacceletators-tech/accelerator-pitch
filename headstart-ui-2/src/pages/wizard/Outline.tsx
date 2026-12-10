@@ -2,6 +2,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../../components/AppLayout'
 import { WizardStepper } from '../../components/WizardStepper'
 import { Button } from '../../components/Button'
+import { WizardActionBar } from '../../components/WizardActionBar'
 import { SourceBadge, StatusPill } from '../../components/Badges'
 import { usePackWizard } from '../../state/PackWizardContext'
 
@@ -71,12 +72,12 @@ export default function Outline() {
         ))}
       </div>
 
-      <div className="mt-6 flex justify-end gap-3">
+      <WizardActionBar>
         <Button onClick={() => navigate(`/packs/${packId}/experts`)}>Back</Button>
         <Button variant="primary" onClick={() => navigate(`/packs/${packId}/review`)}>
           Review and approve
         </Button>
-      </div>
+      </WizardActionBar>
     </AppLayout>
   )
 }

@@ -1,69 +1,54 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../../components/AppLayout'
 import { WizardStepper } from '../../components/WizardStepper'
-import { useAuth } from '../../state/AuthContext'
 import { usePackWizard } from '../../state/PackWizardContext'
-import { runRfpAnalysis, TOOL_LABELS } from '../../lib/agent'
+import { useAnalysis, STEP_LABELS } from '../../state/AnalysisContext'
 import { CheckCircle, ShieldIcon } from '../../components/Icons'
 import { SourceBadge } from '../../components/Badges'
-
-const CHECKLIST_ORDER = [
-  'Read the RFP',
-  'Extracted the client’s ask',
-  'Searching the approved library',
-  'Matching experts to documented skills',
-  'Checking every claim has a source',
-]
 
 export default function Analysing() {
   const { packId = '' } = useParams()
   const navigate = useNavigate()
-  const { session } = useAuth()
-  const { pack, setAnalysisResult } = usePackWizard()
-  const [completed, setCompleted] = useState<Set<string>>(new Set(['Read the RFP', 'Extracted the client’s ask']))
-  const [error, setError] = useState<string | null>(null)
-  const started = useRef(false)
+  const { pack } = usePackWizard()
+  const { progress, startAnalysis } = useAnalysis()
+  const navigated = useRef(false)
+
+  // The analysis is actually started from Upload.tsx (so it survives
+  // navigating straight past this page). This call is a safety net only —
+  // startAnalysis no-ops if a run for this packId is already in flight —
+  // covering the case where this page is reached directly (e.g. a reload)
+  // while nothing is currently running for this pack.
+  useEffect(() => {
+    if (!pack || pack.status !== 'processing') return
+    const rfpText = sessionStorage.getItem(`headstart2.rfp.${packId}`)
+    if (!rfpText) return
+    startAnalysis(packId, pack.rfpFilename, rfpText)
+  }, [pack, packId, startAnalysis])
+
+  const live = progress[packId]
+  const stepIndex = live?.stepIndex ?? pack?.currentStep ?? 0
+  const stepLabel = live?.stepLabel ?? pack?.stepLabel ?? STEP_LABELS[0]
+  const error = live?.error ?? pack?.analysisError ?? null
+  const done = live?.done ?? (pack?.status === 'needs_review' && !!pack.pack)
 
   useEffect(() => {
-    if (started.current || !session) return
-    started.current = true
-
-    const rfpText = sessionStorage.getItem(`headstart2.rfp.${packId}`) ?? ''
-    const sessionId = crypto.randomUUID()
-    const startedAt = Date.now()
-
-    async function run() {
-      try {
-        for await (const event of runRfpAnalysis(session!.idToken, sessionId, rfpText)) {
-          if (event.kind === 'toolStart') {
-            const label = TOOL_LABELS[event.name]
-            if (label) setCompleted((prev) => new Set(prev).add(label))
-          }
-          if (event.kind === 'pitchPack') {
-            setCompleted(new Set(CHECKLIST_ORDER))
-            await setAnalysisResult(event.pack, Date.now() - startedAt)
-            navigate(`/packs/${packId}/brief`, { replace: true })
-          }
-        }
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Analysis failed')
-      }
+    if (done && !navigated.current) {
+      navigated.current = true
+      navigate(`/packs/${packId}/brief`, { replace: true })
     }
-    void run()
-  }, [session, packId, navigate, setAnalysisResult])
+  }, [done, navigate, packId])
 
-  const progressPct = Math.round((completed.size / CHECKLIST_ORDER.length) * 100)
-
-  const foundSoFar =
-    pack?.pack?.past_work.map((p) => ({ id: p.id, label: p.title })).slice(0, 4) ?? []
+  const progressPct = Math.round((Math.min(stepIndex, STEP_LABELS.length) / STEP_LABELS.length) * 100)
+  const foundSoFar = pack?.pack?.past_work.map((p) => ({ id: p.id, label: p.title })).slice(0, 4) ?? []
 
   return (
     <AppLayout>
       <p className="text-xs text-gray-400">Dashboard / {pack?.title ?? 'New pack'}</p>
       <h1 className="text-2xl font-semibold text-gray-900">Building your starter pack</h1>
       <p className="mt-1 text-sm text-gray-500">
-        Reading the RFP and searching your approved library. Nothing is invented: gaps are flagged.
+        Reading the RFP and searching your approved library. Nothing is invented: gaps are flagged. You can leave
+        this page — the run keeps going in the background and the Dashboard will show progress.
       </p>
 
       <div className="mt-6">
@@ -80,7 +65,7 @@ export default function Analysing() {
           </div>
           <div className="mb-1 flex items-center justify-between text-xs text-gray-500">
             <span>
-              Step {Math.min(completed.size, CHECKLIST_ORDER.length)} of {CHECKLIST_ORDER.length}
+              Step {Math.min(stepIndex, STEP_LABELS.length)} of {STEP_LABELS.length}
             </span>
             <span>About {progressPct}% complete</span>
           </div>
@@ -88,24 +73,26 @@ export default function Analysing() {
             <div className="h-full bg-brand-600 transition-all" style={{ width: `${progressPct}%` }} />
           </div>
           <ul className="space-y-3">
-            {CHECKLIST_ORDER.map((item, idx) => {
-              const done = completed.has(item)
-              const isCurrent = !done && idx === completed.size
+            {STEP_LABELS.map((item, idx) => {
+              const stepDone = idx < stepIndex
+              const isCurrent = !stepDone && idx === stepIndex
               return (
                 <li key={item} className="flex items-center gap-3">
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                      done
+                      stepDone
                         ? 'bg-status-verified-fg text-white'
                         : isCurrent
                           ? 'border-2 border-brand-600'
                           : 'border-2 border-gray-200'
                     }`}
                   >
-                    {done && <CheckCircle width={14} height={14} />}
+                    {stepDone && <CheckCircle width={14} height={14} />}
                     {isCurrent && <span className="h-2.5 w-2.5 rounded-full bg-brand-600" />}
                   </span>
-                  <span className={done || isCurrent ? 'text-gray-900' : 'text-gray-400'}>{item}</span>
+                  <span className={stepDone || isCurrent ? 'text-gray-900' : 'text-gray-400'}>
+                    {isCurrent ? stepLabel : item}
+                  </span>
                 </li>
               )
             })}

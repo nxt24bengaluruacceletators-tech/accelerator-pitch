@@ -2,6 +2,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../../components/AppLayout'
 import { WizardStepper } from '../../components/WizardStepper'
 import { Button } from '../../components/Button'
+import { WizardActionBar } from '../../components/WizardActionBar'
 import { usePackWizard } from '../../state/PackWizardContext'
 
 export default function Done() {
@@ -58,7 +59,7 @@ export default function Done() {
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap justify-end gap-3">
+      <WizardActionBar>
         <Button onClick={() => navigate('/packs')}>Back to dashboard</Button>
         <Button
           variant="primary"
@@ -66,7 +67,7 @@ export default function Done() {
         >
           Start another pack
         </Button>
-      </div>
+      </WizardActionBar>
     </AppLayout>
   )
 }

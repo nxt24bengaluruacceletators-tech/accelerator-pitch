@@ -1,13 +1,14 @@
-import { useEffect, useState, type ReactElement } from 'react'
+import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '../components/AppLayout'
 import { Button } from '../components/Button'
 import { useAuth } from '../state/AuthContext'
 import { listPacks } from '../lib/store'
-import { EyeIcon, DownloadIcon, AlertTriangle } from '../components/Icons'
+import { EyeIcon, DownloadIcon, AlertTriangle, SearchIcon } from '../components/Icons'
 import type { PackRecord } from '../types'
 
 const STATUS_LABEL: Record<PackRecord['status'], string> = {
+  processing: 'Processing',
   draft: 'Draft',
   needs_review: 'Needs review',
   ready_to_export: 'Ready to export',
@@ -15,11 +16,18 @@ const STATUS_LABEL: Record<PackRecord['status'], string> = {
 }
 
 const STATUS_STYLE: Record<PackRecord['status'], string> = {
+  processing: 'bg-brand-50 text-brand-700',
   draft: 'bg-status-draft-bg text-status-draft-fg',
   needs_review: 'bg-status-needsreview-bg text-status-needsreview-fg',
   ready_to_export: 'bg-status-verified-bg text-status-verified-fg',
   exported: 'bg-brand-50 text-brand-700',
 }
+
+const PAGE_SIZE = 10
+// Poll while any pack is still processing so the table reflects background
+// analysis progress that's being written to DynamoDB from AnalysisContext,
+// even though that run isn't tied to this page being mounted.
+const POLL_MS = 5000
 
 function countClaims(pack: PackRecord) {
   const statements = pack.pack?.story_outline.flatMap((s) => s.statements) ?? []
@@ -29,6 +37,7 @@ function countClaims(pack: PackRecord) {
 }
 
 function wizardStepFor(pack: PackRecord) {
+  if (pack.status === 'processing') return 'analysing'
   if (pack.status === 'exported') return 'done'
   if (!pack.pack) return 'upload'
   return 'review'
@@ -39,35 +48,52 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const [packs, setPacks] = useState<PackRecord[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
 
   useEffect(() => {
+    if (!ddb || !identityId) return
     let active = true
     async function load() {
-      if (!ddb || !identityId) return
       try {
-        const items = await listPacks(ddb, identityId)
+        const items = await listPacks(ddb!, identityId!)
         if (active) setPacks(items)
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : 'Failed to load packs')
       }
     }
     void load()
+    const interval = setInterval(() => void load(), POLL_MS)
     return () => {
       active = false
+      clearInterval(interval)
     }
   }, [ddb, identityId])
 
-  const inProgress = packs?.filter((p) => p.status === 'draft' || p.status === 'needs_review').length ?? 0
+  const inProgress = packs?.filter((p) => p.status === 'draft' || p.status === 'needs_review' || p.status === 'processing').length ?? 0
   const readyToExport = packs?.filter((p) => p.status === 'ready_to_export').length ?? 0
   const openGaps = packs?.reduce((sum, p) => sum + countClaims(p).gaps, 0) ?? 0
+
+  const filtered = useMemo(() => {
+    if (!packs) return []
+    const q = query.trim().toLowerCase()
+    if (!q) return packs
+    return packs.filter(
+      (p) => p.title.toLowerCase().includes(q) || p.rfpFilename.toLowerCase().includes(q) || p.subtitle.toLowerCase().includes(q),
+    )
+  }, [packs, query])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
   function startNewPack() {
     const packId = crypto.randomUUID()
     navigate(`/packs/${packId}/upload`)
   }
 
-  return (
-    <AppLayout>
+  const header = (
+    <>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="text-xs text-gray-400">Workspace</p>
@@ -79,7 +105,7 @@ export default function Dashboard() {
         </Button>
       </div>
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="In progress" value={inProgress} hint="Packs being reviewed" tone="brand" icon={EyeIcon} />
         <StatCard
           label="Ready to export"
@@ -96,15 +122,42 @@ export default function Dashboard() {
           icon={AlertTriangle}
         />
       </div>
+    </>
+  )
 
+  return (
+    <AppLayout header={header}>
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+
+      <div className="mb-4 flex items-center gap-2">
+        <div className="relative w-full max-w-sm">
+          <SearchIcon width={16} height={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setPage(1)
+            }}
+            placeholder="Search packs by title or filename…"
+            className="min-h-[44px] w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
+        {packs && (
+          <p className="shrink-0 text-xs text-gray-400">
+            {filtered.length} pack{filtered.length === 1 ? '' : 's'}
+          </p>
+        )}
+      </div>
 
       <div className="rounded-xl bg-white shadow-sm ring-1 ring-gray-100">
         {!packs ? (
           <p className="p-6 text-sm text-gray-400">{error ? 'Could not load pitch packs.' : 'Loading pitch packs…'}</p>
-        ) : packs.length === 0 ? (
+        ) : filtered.length === 0 ? (
           <div className="p-8 text-center text-sm text-gray-400">
-            No pitch packs yet. Start one from an RFP to see it here.
+            {packs.length === 0
+              ? 'No pitch packs yet. Start one from an RFP to see it here.'
+              : 'No packs match your search.'}
           </div>
         ) : (
           <>
@@ -120,7 +173,7 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody>
-                {packs.map((pack) => {
+                {pageItems.map((pack) => {
                   const { total, withSource, gaps } = countClaims(pack)
                   return (
                     <tr
@@ -136,6 +189,9 @@ export default function Dashboard() {
                         <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLE[pack.status]}`}>
                           {STATUS_LABEL[pack.status]}
                         </span>
+                        {pack.status === 'processing' && pack.stepLabel && (
+                          <p className="mt-1 text-xs text-gray-400">{pack.stepLabel}…</p>
+                        )}
                       </td>
                       <td className="px-5 py-4 text-gray-600">{total ? `${withSource} of ${total} claims` : '—'}</td>
                       <td className={`px-5 py-4 ${gaps > 0 ? 'font-medium text-orange-600' : 'text-gray-400'}`}>
@@ -150,7 +206,7 @@ export default function Dashboard() {
 
             {/* Mobile stacked cards */}
             <div className="divide-y divide-gray-50 md:hidden">
-              {packs.map((pack) => {
+              {pageItems.map((pack) => {
                 const { total, withSource, gaps } = countClaims(pack)
                 return (
                   <button
@@ -178,6 +234,22 @@ export default function Dashboard() {
                 )
               })}
             </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-sm text-gray-500">
+                <span>
+                  Page {safePage} of {totalPages}
+                </span>
+                <div className="flex gap-2">
+                  <Button disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                    Prev
+                  </Button>
+                  <Button disabled={safePage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>

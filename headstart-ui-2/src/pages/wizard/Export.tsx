@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../../components/AppLayout'
 import { WizardStepper } from '../../components/WizardStepper'
 import { Button } from '../../components/Button'
+import { WizardActionBar } from '../../components/WizardActionBar'
 import { usePackWizard } from '../../state/PackWizardContext'
 
 type Format = 'pptx' | 'pdf'
@@ -105,12 +106,12 @@ export default function Export() {
         </div>
       </div>
 
-      <div className="mt-6 flex justify-end gap-3">
+      <WizardActionBar>
         <Button onClick={() => navigate(`/packs/${packId}/review`)}>Back</Button>
         <Button variant="primary" disabled={exporting} onClick={() => void download()}>
           {exporting ? 'Exporting…' : `Download ${format === 'pptx' ? 'PowerPoint' : 'PDF'}`}
         </Button>
-      </div>
+      </WizardActionBar>
     </AppLayout>
   )
 }

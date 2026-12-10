@@ -1,8 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
+import { LogoMark } from './LogoMark'
 import {
   ArtefactsIcon,
+  ChevronRight,
   CloseIcon,
   DashboardIcon,
   ExploreIcon,
@@ -19,7 +21,9 @@ const NAV_ITEMS = [
   { to: '/explore', label: 'Explore', icon: ExploreIcon },
 ]
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+const COLLAPSE_KEY = 'headstart2.sidebarCollapsed'
+
+function NavLinks({ onNavigate, collapsed }: { onNavigate?: () => void; collapsed?: boolean }) {
   return (
     <nav className="flex flex-col gap-1">
       {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -27,36 +31,55 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
           key={to}
           to={to}
           onClick={onNavigate}
+          title={collapsed ? label : undefined}
           className={({ isActive }) =>
             `flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
-              isActive ? 'bg-gray-100 text-gray-900' : 'text-gray-600 hover:bg-gray-100'
-            }`
+              collapsed ? 'justify-center' : ''
+            } ${isActive ? 'bg-gray-100 text-gray-900' : 'text-gray-600 hover:bg-gray-100'}`
           }
         >
           <Icon width={18} height={18} />
-          {label}
+          {!collapsed && label}
         </NavLink>
       ))}
     </nav>
   )
 }
 
-function Brand() {
+function Brand({ collapsed }: { collapsed?: boolean }) {
   return (
-    <div className="flex items-center gap-2 px-1">
-      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">
-        H
-      </div>
-      <div>
-        <p className="text-sm font-semibold text-gray-900">Headstart</p>
-        <p className="text-xs text-gray-400">Pitch Starter Pack</p>
-      </div>
+    <div className={`flex items-center gap-2 px-1 ${collapsed ? 'justify-center' : ''}`}>
+      <LogoMark size={32} className="shrink-0 rounded-lg" />
+      {!collapsed && (
+        <div>
+          <p className="text-sm font-semibold text-gray-900">Headstart</p>
+          <p className="text-xs text-gray-400">Pitch Starter Pack</p>
+        </div>
+      )}
     </div>
   )
 }
 
-function SidebarFooter() {
+function SidebarFooter({ collapsed }: { collapsed?: boolean }) {
   const { session, signOut } = useAuth()
+  if (collapsed) {
+    return (
+      <div className="mt-auto flex flex-col items-center gap-3 border-t border-gray-100 pt-4">
+        <span
+          className="h-2 w-2 rounded-full bg-emerald-500"
+          title="Approved library — Connected · sample data"
+        />
+        <button
+          onClick={signOut}
+          title="Sign out"
+          aria-label="Sign out"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100"
+        >
+          ⏻
+        </button>
+      </div>
+    )
+  }
   return (
     <div className="mt-auto space-y-3 border-t border-gray-100 pt-4">
       <div className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
@@ -79,13 +102,36 @@ function SidebarFooter() {
   )
 }
 
-export function AppLayout({ children }: { children: ReactNode }) {
+function Footer() {
+  return (
+    <footer className="mt-10 border-t border-gray-100 py-5 text-center text-xs text-gray-400">
+      Headstart · Prototype · NXT24 BLR Accelerators · CH011 · Sample data only
+    </footer>
+  )
+}
+
+export function AppLayout({ children, header }: { children: ReactNode; header?: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(COLLAPSE_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0')
+    } catch {
+      // ignore storage failures (private browsing, quota, etc.)
+    }
+  }, [collapsed])
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="flex h-screen flex-col overflow-hidden bg-gray-50 md:flex-row">
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3 md:hidden">
+      <header className="sticky top-0 z-30 flex shrink-0 items-center justify-between border-b border-gray-200 bg-white px-4 py-3 md:hidden">
         <Brand />
         <button
           onClick={() => setDrawerOpen(true)}
@@ -121,15 +167,44 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <div className="mx-auto flex w-full max-w-[1400px] md:gap-6 md:px-6 md:py-6">
-        {/* Desktop sidebar */}
-        <aside className="hidden w-64 shrink-0 flex-col gap-6 md:flex">
-          <Brand />
-          <NavLinks />
-          <SidebarFooter />
+      <div className="mx-auto flex w-full max-w-[1500px] flex-1 overflow-hidden md:gap-6 md:px-6 md:py-6">
+        {/* Desktop sidebar — sticky for the full viewport height so it
+            never scrolls away, with a collapse toggle for icon-only mode. */}
+        <aside
+          className={`hidden shrink-0 flex-col gap-6 overflow-y-auto md:flex md:h-full ${
+            collapsed ? 'w-16' : 'w-64'
+          } transition-[width] duration-150`}
+        >
+          <div className="flex items-center justify-between">
+            <Brand collapsed={collapsed} />
+          </div>
+          <NavLinks collapsed={collapsed} />
+          <SidebarFooter collapsed={collapsed} />
+          <button
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="mt-2 flex h-9 w-9 items-center justify-center self-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+          >
+            <ChevronRight
+              width={16}
+              height={16}
+              className={`transition-transform ${collapsed ? '' : 'rotate-180'}`}
+            />
+          </button>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-5 md:px-0 md:py-0">{children}</main>
+        {/* Content column scrolls independently of the sidebar. The
+            optional `header` slot (page title + summary cards, e.g. on the
+            Dashboard) stays pinned to the top of this scroll area while
+            the rest of `children` scrolls underneath it. */}
+        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto px-4 py-5 md:px-0 md:py-0">
+          {header && (
+            <div className="sticky top-0 z-10 -mx-4 bg-gray-50 px-4 pb-4 md:mx-0 md:px-0">{header}</div>
+          )}
+          <div className="flex-1">{children}</div>
+          <Footer />
+        </main>
       </div>
     </div>
   )

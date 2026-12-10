@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../../components/AppLayout'
 import { WizardStepper } from '../../components/WizardStepper'
 import { Button } from '../../components/Button'
+import { WizardActionBar } from '../../components/WizardActionBar'
 import { Sheet } from '../../components/Sheet'
 import { usePackWizard } from '../../state/PackWizardContext'
 import type { PitchPack } from '../../types'
@@ -79,12 +80,12 @@ export default function Brief() {
         )}
       </div>
 
-      <div className="mt-6 flex justify-end gap-3">
+      <WizardActionBar>
         <Button onClick={() => navigate(`/packs/${packId}/upload`)}>Back</Button>
         <Button variant="primary" onClick={() => navigate(`/packs/${packId}/past-work`)}>
           Find past work
         </Button>
-      </div>
+      </WizardActionBar>
 
       <Sheet open={openMetric === 'coverage'} onClose={() => setOpenMetric(null)} eyebrow="How we calculated this" title="Coverage">
         <MetricDetail

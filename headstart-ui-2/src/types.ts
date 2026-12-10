@@ -73,7 +73,7 @@ export interface PitchPack {
 }
 
 export type ReviewDecision = 'pending' | 'approved' | 'gap'
-export type PackStatus = 'draft' | 'needs_review' | 'ready_to_export' | 'exported'
+export type PackStatus = 'processing' | 'draft' | 'needs_review' | 'ready_to_export' | 'exported'
 
 export interface PackRecord {
   packId: string
@@ -89,6 +89,13 @@ export interface PackRecord {
   createdAt: string
   updatedAt: string
   exportedAt: string | null
+  // Incremental progress for an in-flight analysis run, written by
+  // AnalysisContext as SSE tool-call events arrive, so the Dashboard can
+  // reflect live-ish progress for packs with status "processing" even if
+  // the user has navigated away from the Analysing page.
+  currentStep?: number
+  stepLabel?: string
+  analysisError?: string | null
 }
 
 export interface ActivityEntry {

@@ -2,6 +2,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../../components/AppLayout'
 import { WizardStepper } from '../../components/WizardStepper'
 import { Button } from '../../components/Button'
+import { WizardActionBar } from '../../components/WizardActionBar'
 import { SourceBadge, GapBanner } from '../../components/Badges'
 import { usePackWizard } from '../../state/PackWizardContext'
 
@@ -90,12 +91,12 @@ export default function Experts() {
         Availability is not checked. Confirm each person before the pack goes to the client.
       </div>
 
-      <div className="mt-6 flex justify-end gap-3">
+      <WizardActionBar>
         <Button onClick={() => navigate(`/packs/${packId}/past-work`)}>Back</Button>
         <Button variant="primary" onClick={() => navigate(`/packs/${packId}/outline`)}>
           Draft story outline
         </Button>
-      </div>
+      </WizardActionBar>
     </AppLayout>
   )
 }

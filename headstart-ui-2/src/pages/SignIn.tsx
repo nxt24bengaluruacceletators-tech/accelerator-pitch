@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
 import { Button } from '../components/Button'
+import { LogoMark } from '../components/LogoMark'
 import { ArrowRightIcon, LockIcon } from '../components/Icons'
 
 export default function SignIn() {
@@ -33,9 +34,7 @@ export default function SignIn() {
       <div className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-sm">
           <div className="mb-8 flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">
-              H
-            </div>
+            <LogoMark size={36} className="rounded-lg" />
             <span className="text-lg font-semibold">Headstart</span>
           </div>
           <h1 className="text-2xl font-semibold text-gray-900 sm:text-3xl">Sign in to Headstart</h1>

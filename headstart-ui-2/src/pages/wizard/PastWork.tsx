@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../../components/AppLayout'
 import { WizardStepper } from '../../components/WizardStepper'
 import { Button } from '../../components/Button'
+import { WizardActionBar } from '../../components/WizardActionBar'
 import { SourceBadge, GapBanner } from '../../components/Badges'
 import { usePackWizard } from '../../state/PackWizardContext'
 
@@ -109,12 +110,12 @@ export default function PastWork() {
         {past_work_gaps.length} gap{past_work_gaps.length === 1 ? '' : 's'} will appear in the pack.
       </p>
 
-      <div className="mt-6 flex justify-end gap-3">
+      <WizardActionBar>
         <Button onClick={() => navigate(`/packs/${packId}/brief`)}>Back</Button>
         <Button variant="primary" onClick={() => navigate(`/packs/${packId}/experts`)}>
           Match experts
         </Button>
-      </div>
+      </WizardActionBar>
     </AppLayout>
   )
 }

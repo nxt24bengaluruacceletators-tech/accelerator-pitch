@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useParams } from 'react-router-dom'
 import { useAuth } from './AuthContext'
 import { getPack, logActivity, savePack } from '../lib/store'
 import type { PackRecord, PitchPack, ReviewDecision } from '../types'
@@ -38,6 +39,7 @@ function emptyPack(packId: string, rfpFilename: string): PackRecord {
 }
 
 export function PackWizardProvider({ children }: { children: ReactNode }) {
+  const { packId } = useParams()
   const { ddb, identityId } = useAuth()
   const [pack, setPack] = useState<PackRecord | null>(null)
   const [loading, setLoading] = useState(false)
@@ -70,8 +72,44 @@ export function PackWizardProvider({ children }: { children: ReactNode }) {
     [withDdb],
   )
 
+  // Every wizard page under /packs/:packId/* shares this provider instance
+  // while navigating step-to-step (React Router keeps it mounted because
+  // the surrounding WizardRoute/PackWizardProvider tree is structurally
+  // identical across those routes). But a hard reload, or navigating
+  // straight to a URL like /packs/<id>/done, mounts a *fresh* provider
+  // with pack = null and nothing ever called loadPack — every wizard page
+  // would render its "no data" / "not found" fallback. Auto-hydrate from
+  // the persisted DynamoDB record whenever the packId changes, unless a
+  // local, not-yet-persisted draft for that same packId already exists
+  // (e.g. Upload just called createDraft a moment ago).
+  useEffect(() => {
+    if (!packId || !ddb || !identityId) return
+    if (packRef.current?.packId === packId) return
+    let active = true
+    setLoading(true)
+    setError(null)
+    getPack(ddb, identityId, packId)
+      .then((existing) => {
+        if (!active || packRef.current?.packId === packId) return
+        setPack(existing)
+      })
+      .catch((e) => {
+        if (active) setError(e instanceof Error ? e.message : 'Failed to load pack')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [packId, ddb, identityId])
+
   const createDraft = useCallback((packId: string, rfpFilename: string) => {
     const draft = emptyPack(packId, rfpFilename)
+    // Update the ref synchronously too — callers (e.g. Upload.tsx) often
+    // need to persist() this draft immediately afterwards, before React
+    // has re-rendered and refreshed packRef.current from state.
+    packRef.current = draft
     setPack(draft)
     return draft
   }, [])
