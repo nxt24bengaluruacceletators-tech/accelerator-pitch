@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>PitchPilotAgent — Test Harness</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; background: #0e1116; color: #e6e6e6; }
+  h1 { font-size: 1.3rem; }
+  textarea { width: 100%; height: 160px; font-family: inherit; font-size: 0.9rem; padding: 0.6rem; box-sizing: border-box; background: #1b1f27; color: #e6e6e6; border: 1px solid #333; border-radius: 6px; }
+  button { padding: 0.6rem 1.2rem; font-size: 0.95rem; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; margin-top: 0.6rem; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  #output { white-space: pre-wrap; background: #1b1f27; border: 1px solid #333; border-radius: 6px; padding: 1rem; margin-top: 1rem; min-height: 100px; font-size: 0.9rem; }
+  .status { color: #9ca3af; font-size: 0.85rem; margin-top: 0.4rem; }
+  .tool-call { color: #34d399; font-style: italic; }
+</style>
+</head>
+<body>
+<h1>PitchPilotAgent — Test Harness</h1>
+<p class="status">Logs in as the demo Cognito user, then calls the deployed agent directly from this page with a JWT bearer token. Not the real frontend — just a sanity check.</p>
+
+<textarea id="prompt">Paste an RFP (or any prompt) here, then click Run.</textarea>
+<br />
+<button id="run">Run</button>
+<div class="status" id="status"></div>
+<div id="output"></div>
+
+<script>
+const REGION = "us-west-2";
+const USER_POOL_ID = "us-west-2_VnROKLpbw";
+const CLIENT_ID = "4bb31p5uuet02a6lka1tjcdknf";
+const AGENT_ARN = "arn:aws:bedrock-agentcore:us-west-2:077870616908:runtime/PitchPilotAgent_PitchPilotAgent-0D8HaJEu5T";
+const AGENT_URL = `https://bedrock-agentcore.${REGION}.amazonaws.com/runtimes/${encodeURIComponent(AGENT_ARN)}/invocations?qualifier=DEFAULT`;
+
+async function login(username, password) {
+  const resp = await fetch(`https://cognito-idp.${REGION}.amazonaws.com/`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-amz-json-1.1",
+      "X-Amz-Target": "AWSCognitoIdentityProviderService.InitiateAuth",
+    },
+    body: JSON.stringify({
+      AuthFlow: "USER_PASSWORD_AUTH",
+      ClientId: CLIENT_ID,
+      AuthParameters: { USERNAME: username, PASSWORD: password },
+    }),
+  });
+  if (!resp.ok) throw new Error(`Cognito login failed: ${resp.status} ${await resp.text()}`);
+  const data = await resp.json();
+  return data.AuthenticationResult.IdToken;
+}
+
+function uuid() {
+  return crypto.randomUUID();
+}
+
+const runBtn = document.getElementById("run");
+const statusEl = document.getElementById("status");
+const outputEl = document.getElementById("output");
+
+runBtn.addEventListener("click", async () => {
+  runBtn.disabled = true;
+  outputEl.textContent = "";
+  statusEl.textContent = "Logging in...";
+  try {
+    const idToken = await login("pitchpilot-demo", prompt("Demo password (ask the person who gave you this page):") || "");
+    statusEl.textContent = "Calling agent...";
+
+    const resp = await fetch(AGENT_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        "Content-Type": "application/json",
+        "X-Amzn-Bedrock-AgentCore-Runtime-Session-Id": uuid(),
+      },
+      body: JSON.stringify({ prompt: document.getElementById("prompt").value }),
+    });
+
+    if (!resp.ok) {
+      statusEl.textContent = `Error: ${resp.status}`;
+      outputEl.textContent = await resp.text();
+      return;
+    }
+
+    statusEl.textContent = "Streaming...";
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith("data: ")) continue;
+        try {
+          const obj = JSON.parse(line.slice(6));
+          const ev = obj.event || {};
+          const delta = ev.contentBlockDelta?.delta;
+          if (delta?.text) outputEl.append(delta.text);
+          const toolUse = ev.contentBlockStart?.start?.toolUse;
+          if (toolUse) {
+            const span = document.createElement("div");
+            span.className = "tool-call";
+            span.textContent = `\n[called tool: ${toolUse.name}]\n`;
+            outputEl.appendChild(span);
+          }
+        } catch (e) { /* ignore partial/non-JSON lines */ }
+      }
+    }
+    statusEl.textContent = "Done.";
+  } catch (err) {
+    statusEl.textContent = "Failed.";
+    outputEl.textContent = String(err);
+  } finally {
+    runBtn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "name": "headstart-ui",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@aws-sdk/client-cognito-identity": "^3.1188.0",
+    "@aws-sdk/client-dynamodb": "^3.1188.0",
+    "@aws-sdk/credential-provider-cognito-identity": "^3.972.87",
+    "@aws-sdk/util-dynamodb": "^3.996.10",
+    "amazon-cognito-identity-js": "^6.3.22",
+    "jspdf": "^4.2.1",
+    "jszip": "^3.10.2",
+    "pptxgenjs": "^4.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^6.30.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "autoprefixer": "^10.7.1",
+    "oxlint": "^1.94.0",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^3.4.19",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "targets": {
+    "default": {
+      "stackArn": "arn:aws:cloudformation:us-west-2:077870616908:stack/AgentCore-PitchPilotAgent-default/3fbc5e50-f495-11f1-94ea-02b7fbee76d1",
+      "resources": {
+        "credentials": {}
+      }
+    }
+  }
+}
