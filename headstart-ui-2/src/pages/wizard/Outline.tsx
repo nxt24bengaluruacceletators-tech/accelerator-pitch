@@ -26,7 +26,7 @@ export default function Outline() {
   const gaps = statements.filter((s) => s.status === 'gap').length
 
   return (
-    <AppLayout>
+    <AppLayout hideFooter>
       <Breadcrumb items={[{ label: 'Dashboard', to: '/packs' }, { label: pack.title }]} />
       <h1 className="text-2xl font-semibold text-gray-900">Story outline</h1>
       <p className="mt-1 text-sm text-gray-500">

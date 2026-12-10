@@ -9,6 +9,15 @@ import { usePackWizard } from '../../state/PackWizardContext'
 import { WizardSkeleton } from '../../components/Skeleton'
 import { buildSlides, downloadBlob, exportPdf, exportPpt, type Format } from '../../lib/exportPack'
 
+// Slide lines carry their source IDs as a trailing "[PW-1, EX-2]" suffix
+// (see buildSlides in lib/exportPack). Split that out so the preview can
+// render it as pills, matching the real deck's content exactly.
+function parseLine(line: string): { text: string; sources: string[] } {
+  const m = line.match(/^(.*)\s\[([^\]]+)\]\s*$/)
+  if (!m) return { text: line, sources: [] }
+  return { text: m[1], sources: m[2].split(',').map((s) => s.trim()).filter(Boolean) }
+}
+
 export default function Export() {
   const { packId = '' } = useParams()
   const navigate = useNavigate()
@@ -18,6 +27,7 @@ export default function Export() {
   const [includeDecisionLog, setIncludeDecisionLog] = useState(false)
   const [exportingFormat, setExportingFormat] = useState<Format | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
+  const [selectedSlide, setSelectedSlide] = useState(0)
 
   const slides = useMemo(() => {
     if (!pack?.pack) return []
@@ -47,6 +57,8 @@ export default function Export() {
   })
 
   const filenameBase = pack.title.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'pitch-pack'
+  const activeSlideIndex = slides.length > 0 ? Math.min(selectedSlide, slides.length - 1) : 0
+  const activeSlide = slides[activeSlideIndex]
 
   async function download(format: Format) {
     setExportingFormat(format)
@@ -65,7 +77,7 @@ export default function Export() {
   }
 
   return (
-    <AppLayout>
+    <AppLayout hideFooter>
       <Breadcrumb items={[{ label: 'Dashboard', to: '/packs' }, { label: pack.title }]} />
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
@@ -105,7 +117,7 @@ export default function Export() {
                 onClick={() => void download('pptx')}
                 className="min-h-[60px] flex-col !items-start !justify-center text-left"
               >
-                <span>{exportingFormat === 'pptx' ? 'Exporting…' : alreadyExported ? 'Download again (PowerPoint)' : 'Download PowerPoint'}</span>
+                <span>{exportingFormat === 'pptx' ? 'Exporting…' : alreadyExported ? 'Download again (PowerPoint)' : 'Download (PowerPoint)'}</span>
                 <span className="text-xs font-normal text-white/80">.pptx</span>
               </Button>
               <Button
@@ -113,7 +125,7 @@ export default function Export() {
                 onClick={() => void download('pdf')}
                 className="min-h-[60px] flex-col !items-start !justify-center border border-gray-300 text-left"
               >
-                <span>{exportingFormat === 'pdf' ? 'Exporting…' : alreadyExported ? 'Download again (PDF)' : 'Download PDF'}</span>
+                <span>{exportingFormat === 'pdf' ? 'Exporting…' : alreadyExported ? 'Download again (PDF)' : 'Download (PDF)'}</span>
                 <span className="text-xs font-normal text-gray-400">.pdf, read-only</span>
               </Button>
             </div>
@@ -137,35 +149,80 @@ export default function Export() {
         <div className="rounded-xl bg-gray-100 p-6">
           <p className="mb-3 text-xs font-medium text-gray-400">Preview · {slides.length} slide{slides.length === 1 ? '' : 's'}</p>
 
-          {/* Thumbnail strip reflecting the real, generated slide deck. */}
-          <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
-            {slides.map((slide, i) => (
-              <div
-                key={i}
-                className="flex h-16 w-24 shrink-0 flex-col justify-between rounded-md border border-gray-200 bg-white p-1.5 shadow-sm"
-                title={slide.title}
-              >
-                <p className="text-[9px] font-semibold leading-tight text-gray-700 line-clamp-2">{slide.title}</p>
-                <p className="text-right text-[8px] text-gray-400">{String(i + 1).padStart(2, '0')}</p>
-              </div>
-            ))}
-          </div>
-
-          {slides[1] && (
+          {/* Full slide content card — always the same `slides` array used
+              for the actual pptx/pdf export, so preview and download can
+              never drift apart. */}
+          {activeSlide ? (
             <div className="rounded-lg bg-white p-6 shadow-sm">
-              <p className="text-xs text-gray-400">{slides[0]?.title}</p>
-              <h2 className="mt-1 text-xl font-semibold text-gray-900">{slides[1].title}</h2>
-              <ol className="mt-4 space-y-2 text-sm text-gray-600">
-                {slides[1].lines.slice(0, 3).map((line, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span className="font-semibold text-gray-400">{i + 1}</span>
-                    {line}
-                  </li>
-                ))}
-                {slides[1].lines.length === 0 && <li className="text-gray-400">Nothing to show.</li>}
-              </ol>
+              <p className="text-xs text-gray-400">
+                Slide {activeSlideIndex + 1} of {slides.length}
+              </p>
+              <h2 className="mt-1 text-xl font-semibold text-gray-900">{activeSlide.title}</h2>
+              {activeSlide.lines.length === 0 ? (
+                <p className="mt-4 text-sm text-gray-400">Nothing to show — no approved content for this slide.</p>
+              ) : (
+                <ol className="mt-4 space-y-3 text-sm text-gray-600">
+                  {activeSlide.lines.map((rawLine, i) => {
+                    const { text, sources } = parseLine(rawLine)
+                    return (
+                      <li key={i} className="flex gap-2">
+                        <span className="shrink-0 font-semibold text-gray-400">{i + 1}</span>
+                        <div className="min-w-0">
+                          <p>{text}</p>
+                          {sources.length > 0 && (
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {sources.map((s) => (
+                                <span key={s} className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
+                                  {s}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
             </div>
+          ) : (
+            <div className="rounded-lg bg-white p-6 text-sm text-gray-400 shadow-sm">Nothing to preview yet.</div>
           )}
+
+          {/* Horizontal thumbnail strip — numbered, scrollable, current
+              slide outlined. Any slide with no real content (e.g. a gaps
+              page when there are no gaps, or an appendix nobody approved
+              anything into) gets a diagonal-hatch "empty" treatment
+              instead of pretending to show content. */}
+          <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+            {slides.map((slide, i) => {
+              const isEmpty = slide.lines.length === 0
+              const isActive = i === activeSlideIndex
+              return (
+                <button
+                  key={i}
+                  onClick={() => setSelectedSlide(i)}
+                  title={slide.title}
+                  className={`flex h-16 w-24 shrink-0 flex-col justify-between rounded-md border p-1.5 text-left transition-colors ${
+                    isActive ? 'border-brand-500 ring-2 ring-brand-200' : 'border-gray-200 hover:border-gray-300'
+                  } ${isEmpty ? 'bg-gray-50' : 'bg-white shadow-sm'}`}
+                  style={
+                    isEmpty
+                      ? {
+                          backgroundImage:
+                            'repeating-linear-gradient(45deg, rgba(148,163,184,0.35) 0, rgba(148,163,184,0.35) 1px, transparent 1px, transparent 6px)',
+                        }
+                      : undefined
+                  }
+                >
+                  <p className={`text-[9px] font-semibold leading-tight line-clamp-2 ${isEmpty ? 'text-gray-400' : 'text-gray-700'}`}>
+                    {slide.title}
+                  </p>
+                  <p className="text-right text-[8px] text-gray-400">{String(i + 1).padStart(2, '0')}</p>
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
 

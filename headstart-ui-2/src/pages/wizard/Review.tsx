@@ -61,7 +61,7 @@ export default function Review() {
   }
 
   return (
-    <AppLayout>
+    <AppLayout hideFooter>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <Breadcrumb items={[{ label: 'Dashboard', to: '/packs' }, { label: pack.title }]} />

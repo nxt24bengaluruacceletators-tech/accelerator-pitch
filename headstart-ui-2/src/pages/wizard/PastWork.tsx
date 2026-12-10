@@ -32,7 +32,7 @@ export default function PastWork() {
   })
 
   return (
-    <AppLayout>
+    <AppLayout hideFooter>
       <Breadcrumb items={[{ label: 'Dashboard', to: '/packs' }, { label: pack.title }]} />
       <h1 className="text-2xl font-semibold text-gray-900">Past work and credentials</h1>
       <p className="mt-1 text-sm text-gray-500">From the approved library only. Each item shows its source and why it matched.</p>

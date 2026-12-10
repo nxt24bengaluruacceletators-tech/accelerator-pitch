@@ -121,7 +121,18 @@ function Footer() {
   )
 }
 
-export function AppLayout({ children, header }: { children: ReactNode; header?: ReactNode }) {
+export function AppLayout({
+  children,
+  header,
+  hideFooter = false,
+}: {
+  children: ReactNode
+  header?: ReactNode
+  /** Wizard pages with a sticky bottom action bar don't also want the
+   * plain prototype footer competing for that space — only one thing
+   * should be pinned/trailing at the bottom of the scroll area. */
+  hideFooter?: boolean
+}) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -180,27 +191,43 @@ export function AppLayout({ children, header }: { children: ReactNode; header?: 
 
       {/* Desktop sidebar — a distinct white panel (vs. the gray-50 content
           area) with a 1px right divider, sticky for the full viewport
-          height, with a collapse toggle for icon-only mode. */}
+          height. Structured in three fixed chrome bands — brand+toggle
+          (top), nav (middle, the only part that scrolls if it ever
+          overflows), and the profile block (bottom) — so the collapse
+          toggle and the signed-in user are always visible and never shift
+          with scroll position, regardless of nav length. */}
       <aside
-        className={`hidden shrink-0 flex-col gap-6 overflow-y-auto border-r border-gray-200 bg-white px-3 py-5 md:flex md:h-full ${
+        className={`hidden shrink-0 flex-col border-r border-gray-200 bg-white md:flex md:h-full ${
           collapsed ? 'w-16' : 'w-64'
         } transition-[width] duration-150`}
       >
-        <Brand collapsed={collapsed} />
-        <NavLinks collapsed={collapsed} />
-        <SidebarFooter collapsed={collapsed} />
-        <button
-          onClick={() => setCollapsed((c) => !c)}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="mt-2 flex h-9 w-9 items-center justify-center self-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+        <div
+          className={`flex shrink-0 items-center gap-2 border-b border-gray-100 px-3 py-4 ${
+            collapsed ? 'flex-col' : 'justify-between'
+          }`}
         >
-          <ChevronRight
-            width={16}
-            height={16}
-            className={`transition-transform ${collapsed ? '' : 'rotate-180'}`}
-          />
-        </button>
+          <Brand collapsed={collapsed} />
+          <button
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+          >
+            <ChevronRight
+              width={16}
+              height={16}
+              className={`transition-transform ${collapsed ? '' : 'rotate-180'}`}
+            />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-3 py-4">
+          <NavLinks collapsed={collapsed} />
+        </div>
+
+        <div className="shrink-0 px-3 pb-5">
+          <SidebarFooter collapsed={collapsed} />
+        </div>
       </aside>
 
       {/* Content column scrolls independently of the sidebar. It's a plain
@@ -214,13 +241,12 @@ export function AppLayout({ children, header }: { children: ReactNode; header?: 
           {header && <div className="sticky top-0 z-10 -mx-4 bg-gray-50 px-4 pb-4 md:-mx-8 md:px-8">{header}</div>}
           {/* `children` (which may end in a `sticky bottom-0` WizardActionBar)
               is wrapped in its own block box so that sticky box is bounded by
-              *this* wrapper's edges, not the whole scroll container. Once the
-              wrapper's own bottom scrolls past the viewport, the action bar
-              naturally un-sticks instead of floating on top of the footer
-              below it — that's what previously caused the bar to visually
-              collide with/clip the footer text. */}
+              *this* wrapper's edges, not the whole scroll container — once
+              the wrapper's own bottom scrolls past the viewport, the action
+              bar naturally un-sticks instead of floating on top of whatever
+              follows it. */}
           <div>{children}</div>
-          <Footer />
+          {!hideFooter && <Footer />}
         </div>
       </main>
     </div>

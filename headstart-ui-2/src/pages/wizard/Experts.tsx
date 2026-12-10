@@ -24,7 +24,7 @@ export default function Experts() {
   const { experts, expert_gaps } = pack.pack
 
   return (
-    <AppLayout>
+    <AppLayout hideFooter>
       <Breadcrumb items={[{ label: 'Dashboard', to: '/packs' }, { label: pack.title }]} />
       <h1 className="text-2xl font-semibold text-gray-900">Suggested experts</h1>
       <p className="mt-1 text-sm text-gray-500">Matched using documented skills only. Each person shows the evidence behind the match.</p>

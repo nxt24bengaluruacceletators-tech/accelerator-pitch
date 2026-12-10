@@ -59,7 +59,7 @@ export default function Upload() {
   }
 
   return (
-    <AppLayout>
+    <AppLayout hideFooter>
       <Breadcrumb items={[{ label: 'Dashboard', to: '/packs' }, { label: 'New pitch pack' }]} />
       <h1 className="text-2xl font-semibold text-gray-900">Upload the RFP</h1>
       <p className="mt-1 text-sm text-gray-500">

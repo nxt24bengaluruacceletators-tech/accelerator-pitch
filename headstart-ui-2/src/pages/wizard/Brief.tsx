@@ -28,7 +28,7 @@ export default function Brief() {
   const { rfp_analysis } = pack.pack
 
   return (
-    <AppLayout>
+    <AppLayout hideFooter>
       <Breadcrumb items={[{ label: 'Dashboard', to: '/packs' }, { label: pack.title }]} />
       <h1 className="text-2xl font-semibold text-gray-900">What the client is asking</h1>
       <p className="mt-1 text-sm text-gray-500">Extracted from the RFP. Check each item against its source.</p>
