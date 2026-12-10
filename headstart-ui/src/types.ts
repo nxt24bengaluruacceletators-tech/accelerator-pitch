@@ -76,6 +76,34 @@ export type ReviewDecision = 'pending' | 'approved' | 'gap'
 
 export type PackStatus = 'draft' | 'needs_review' | 'ready_to_export' | 'exported'
 
+export interface IndustrySource {
+  title: string | null
+  url: string
+  published_at: string | null
+}
+
+export interface IndustryTrend {
+  name: string
+  description: string
+  why_it_matters: string
+  source_url: string
+}
+
+export type RecommendationBasis = 'sourced' | 'ai_recommendation'
+
+export interface IndustryRecommendation {
+  text: string
+  basis: RecommendationBasis
+}
+
+export interface IndustryInsights {
+  industry_overview: string
+  trends: IndustryTrend[]
+  business_opportunities: string[]
+  recommendations: IndustryRecommendation[]
+  sources: IndustrySource[]
+}
+
 export interface PackRecord {
   packId: string
   title: string
@@ -90,6 +118,7 @@ export interface PackRecord {
   createdAt: string
   updatedAt: string
   exportedAt: string | null
+  industryInsights: IndustryInsights | null
 }
 
 export interface ActivityEntry {

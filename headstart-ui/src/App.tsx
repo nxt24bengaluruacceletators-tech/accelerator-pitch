@@ -12,6 +12,7 @@ import { PastWork } from './pages/wizard/PastWork'
 import { Experts } from './pages/wizard/Experts'
 import { Outline } from './pages/wizard/Outline'
 import { Review } from './pages/wizard/Review'
+import { IndustryInsights } from './pages/wizard/IndustryInsights'
 import { Export } from './pages/wizard/Export'
 import { ReadyToDownload } from './pages/wizard/ReadyToDownload'
 import type { ReactNode } from 'react'
@@ -72,6 +73,7 @@ export default function App() {
           <Route path="/packs/:packId/experts" element={<WizardRoute><Experts /></WizardRoute>} />
           <Route path="/packs/:packId/outline" element={<WizardRoute><Outline /></WizardRoute>} />
           <Route path="/packs/:packId/review" element={<WizardRoute><Review /></WizardRoute>} />
+          <Route path="/packs/:packId/insights" element={<WizardRoute><IndustryInsights /></WizardRoute>} />
           <Route path="/packs/:packId/export" element={<WizardRoute><Export /></WizardRoute>} />
           <Route path="/packs/:packId/done" element={<WizardRoute><ReadyToDownload /></WizardRoute>} />
           <Route path="*" element={<Navigate to="/packs" replace />} />

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useParams } from 'react-router-dom'
 import { useAuth } from './AuthContext'
 import { getPack, logActivity, savePack } from '../lib/dynamo'
-import type { PackRecord, PitchPack, ReviewDecision } from '../types'
+import type { IndustryInsights, PackRecord, PitchPack, ReviewDecision } from '../types'
 
 function freshRecord(packId: string): PackRecord {
   const now = new Date().toISOString()
@@ -27,6 +27,7 @@ function freshRecord(packId: string): PackRecord {
     createdAt: now,
     updatedAt: now,
     exportedAt: null,
+    industryInsights: null,
   }
 }
 
@@ -45,6 +46,7 @@ interface WizardContextValue {
   toggleIncluded: (kind: 'pastWork' | 'experts', id: string) => void
   setReviewDecision: (key: string, decision: ReviewDecision) => Promise<void>
   markExported: () => Promise<void>
+  setIndustryInsights: (insights: IndustryInsights) => Promise<void>
   persist: () => Promise<void>
 }
 
@@ -122,9 +124,26 @@ export function PackWizardProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const setIndustryInsights: WizardContextValue['setIndustryInsights'] = async (insights) => {
+    if (!record) return
+    await persist({ ...record, industryInsights: insights })
+    if (ddb && identityId) {
+      await logActivity(ddb, identityId, 'industry_insights_generated', 'Generated industry insights', record.packId)
+    }
+  }
+
   return (
     <WizardContext.Provider
-      value={{ record, loading, setPitchPack, toggleIncluded, setReviewDecision, markExported, persist: () => persist() }}
+      value={{
+        record,
+        loading,
+        setPitchPack,
+        toggleIncluded,
+        setReviewDecision,
+        markExported,
+        setIndustryInsights,
+        persist: () => persist(),
+      }}
     >
       {children}
     </WizardContext.Provider>

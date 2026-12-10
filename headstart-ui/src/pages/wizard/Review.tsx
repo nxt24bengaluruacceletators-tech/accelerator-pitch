@@ -5,7 +5,7 @@ import { Button } from '../../components/Button'
 import { WizardPageShell } from './WizardPageShell'
 import { usePackWizard } from '../../state/PackWizardContext'
 import { SourceChip, StatusBadge } from '../../components/Badges'
-import { ClockIcon } from '../../components/Icons'
+import { ClockIcon, WarnIcon } from '../../components/Icons'
 import { useAuth } from '../../state/AuthContext'
 
 interface Row {
@@ -73,6 +73,12 @@ export function Review() {
           </span>
         }
       >
+        <div className="mb-4 flex items-start gap-2 rounded-card border border-border bg-status-gap-bg px-3 py-3 text-small text-status-gap-fg">
+          <WarnIcon className="mt-0.5 flex-none" />
+          AI-generated content — every statement here was produced by a model and may still be wrong.
+          Review each one against its cited source before approving, and don't send this to a client unreviewed.
+        </div>
+
         <div className="grid grid-cols-[1fr_340px] gap-5">
           <div className="overflow-hidden rounded-card border border-border bg-bg-surface">
             <table className="w-full text-left">
@@ -182,13 +188,18 @@ export function Review() {
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="secondary" onClick={() => navigate(`/packs/${packId}/outline`)}>
-            Back
+        <div className="mt-6 flex items-center justify-between">
+          <Button variant="secondary" onClick={() => navigate(`/packs/${packId}/insights`)}>
+            View industry insights
           </Button>
-          <Button variant="primary" onClick={() => navigate(`/packs/${packId}/export`)}>
-            Continue to export →
-          </Button>
+          <div className="flex gap-3">
+            <Button variant="secondary" onClick={() => navigate(`/packs/${packId}/outline`)}>
+              Back
+            </Button>
+            <Button variant="primary" onClick={() => navigate(`/packs/${packId}/export`)}>
+              Continue to export →
+            </Button>
+          </div>
         </div>
       </WizardPageShell>
     </AppLayout>

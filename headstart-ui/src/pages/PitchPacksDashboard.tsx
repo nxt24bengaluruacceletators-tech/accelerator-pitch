@@ -7,6 +7,22 @@ import { useAuth } from '../state/AuthContext'
 import { listPacks } from '../lib/dynamo'
 import type { PackRecord } from '../types'
 
+function stepForStatus(p: PackRecord): string {
+  switch (p.status) {
+    case 'exported':
+      return 'done'
+    case 'ready_to_export':
+      return 'export'
+    case 'needs_review':
+      return 'review'
+    default:
+      // 'draft' with no generated outline yet is the only case that should
+      // restart at upload — anything with a story outline already exists
+      // and must resume where it was, not discard that work.
+      return p.pack.story_outline.length > 0 ? 'review' : 'upload'
+  }
+}
+
 function formatUpdated(iso: string): string {
   const d = new Date(iso)
   const now = new Date()
@@ -91,7 +107,7 @@ export function PitchPacksDashboard() {
                 <tr
                   key={p.packId}
                   className="cursor-pointer border-b border-border last:border-0 hover:bg-bg-subtle"
-                  onClick={() => navigate(`/packs/${p.packId}/${p.exportedAt ? 'done' : 'upload'}`)}
+                  onClick={() => navigate(`/packs/${p.packId}/${stepForStatus(p)}`)}
                 >
                   <td className="px-5 py-4">
                     <div className="text-body-medium">{p.title}</div>

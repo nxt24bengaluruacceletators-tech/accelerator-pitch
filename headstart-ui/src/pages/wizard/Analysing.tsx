@@ -24,7 +24,9 @@ export function Analysing() {
   const [stageIdx, setStageIdx] = useState(0)
   const [found, setFound] = useState<PastWorkItem[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [stageElapsedMs, setStageElapsedMs] = useState(0)
   const started = useRef(false)
+  const stageChangedAt = useRef(Date.now())
 
   useEffect(() => {
     if (!packId || !session || started.current) return
@@ -41,6 +43,8 @@ export function Analysing() {
       setStageIdx(1)
       let sawSearch = false
       let sawExperts = false
+      let sawSubmit = false
+      let gotPack = false
       for await (const event of runRfpAnalysis(session!.idToken, packId!, text)) {
         if (event.kind === 'toolStart') {
           if (event.name === 'search_case_studies_and_proposals' && !sawSearch) {
@@ -49,19 +53,48 @@ export function Analysing() {
           } else if (event.name === 'match_experts' && !sawExperts) {
             sawExperts = true
             setStageIdx(3)
+          } else if (event.name === 'submit_pitch_pack' && !sawSubmit) {
+            // The model has finished drafting the outline and started assembling
+            // the final pack — this is the only signal we get between "experts
+            // matched" and "pack ready" (no tool fires during drafting itself),
+            // so without it stage 3 sits active for the whole remaining runtime.
+            sawSubmit = true
+            setStageIdx(4)
           }
         } else if (event.kind === 'pitchPack') {
+          gotPack = true
           setStageIdx(5)
           setFound(event.pack.past_work.slice(0, 3))
           await setPitchPack(event.pack, filename, Date.now() - startedAt)
           setTimeout(() => navigate(`/packs/${packId}/brief`), 600)
+        } else if (event.kind === 'error') {
+          throw new Error(event.message)
         }
+      }
+      // The stream can end cleanly (reader hits `done`) without ever producing a
+      // pitchPack event — e.g. the agent timed out mid-call and the connection
+      // simply closed. Without this check the UI freezes on the last stage
+      // forever with no error shown.
+      if (!gotPack) {
+        throw new Error('The agent stopped responding before finishing this pack. Please try again.')
       }
     }
     run().catch((err) => setError(err instanceof Error ? err.message : 'Analysis failed'))
   }, [packId, session])
 
+  useEffect(() => {
+    stageChangedAt.current = Date.now()
+    setStageElapsedMs(0)
+  }, [stageIdx])
+
+  useEffect(() => {
+    if (stageIdx >= STAGES.length) return
+    const interval = setInterval(() => setStageElapsedMs(Date.now() - stageChangedAt.current), 1000)
+    return () => clearInterval(interval)
+  }, [stageIdx])
+
   const pct = Math.min(95, Math.round((stageIdx / STAGES.length) * 100))
+  const stageTakingAWhile = stageElapsedMs > 8000 && stageIdx < STAGES.length
 
   return (
     <AppLayout>
@@ -95,9 +128,12 @@ export function Analysing() {
                   </span>
                   <span>About {pct}% complete</span>
                 </div>
-                <div className="mb-5 h-1.5 w-full overflow-hidden rounded-full bg-bg-muted">
+                <div className="mb-1 h-1.5 w-full overflow-hidden rounded-full bg-bg-muted">
                   <div className="h-full bg-brand-accent transition-all" style={{ width: `${pct}%` }} />
                 </div>
+                <p className="mb-5 min-h-[1em] text-small text-text-tertiary">
+                  {stageTakingAWhile ? 'Still working — larger RFPs can take up to a minute on this step.' : ''}
+                </p>
 
                 <div className="flex flex-col gap-4">
                   {STAGES.map((stage, idx) => {
