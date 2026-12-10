@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
 import { Button } from '../components/Button'
-import { LockIcon } from '../components/Icons'
+import { ArrowRightIcon, LockIcon } from '../components/Icons'
 
 export default function SignIn() {
   const { session, signIn } = useAuth()
@@ -43,7 +43,21 @@ export default function SignIn() {
             Build a sourced first draft from any RFP, using only your approved library.
           </p>
 
-          <form onSubmit={onSubmit} className="mt-8 space-y-4">
+          <button
+            type="button"
+            disabled
+            title="Not configured in this demo"
+            className="mt-8 flex min-h-[44px] w-full items-center justify-between rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-90"
+          >
+            Continue with company SSO
+            <ArrowRightIcon width={16} height={16} />
+          </button>
+
+          <div className="my-4 flex items-center gap-3 text-xs text-gray-400">
+            <div className="h-px flex-1 bg-gray-200" /> or use email <div className="h-px flex-1 bg-gray-200" />
+          </div>
+
+          <form onSubmit={onSubmit} className="space-y-4">
             <div>
               <label htmlFor="email" className="text-sm font-medium text-gray-700">
                 Work email
@@ -88,7 +102,7 @@ export default function SignIn() {
         </div>
       </div>
 
-      <div className="hidden bg-gradient-to-br from-brand-900 via-brand-700 to-brand-500 p-12 text-white lg:flex lg:flex-col lg:justify-center">
+      <div className="hidden bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600 p-12 text-white lg:flex lg:flex-col lg:justify-center">
         <p className="text-sm text-white/60">Proposal Headstart</p>
         <h2 className="mt-2 text-4xl font-semibold leading-tight">
           Every claim sourced.
@@ -106,10 +120,12 @@ export default function SignIn() {
           </p>
           <div className="mt-2 flex gap-2">
             <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">LIB-0142</span>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Verified</span>
+            <span className="rounded-full bg-status-verified-bg px-2.5 py-1 text-xs font-medium text-status-verified-fg">
+              Verified
+            </span>
           </div>
           <div className="mt-4 border-t border-gray-100 pt-3 text-sm text-gray-700">Retail media capability in APAC</div>
-          <span className="mt-1 inline-block rounded-full bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700">
+          <span className="mt-1 inline-block rounded-full bg-status-gap-bg px-2.5 py-1 text-xs font-medium text-status-gap-fg">
             Gap: no evidence in library
           </span>
         </div>

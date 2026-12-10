@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '../components/AppLayout'
 import { Button } from '../components/Button'
 import { useAuth } from '../state/AuthContext'
-import { resolveIdentity } from '../lib/awsCredentials'
 import { listPacks } from '../lib/store'
+import { EyeIcon, DownloadIcon, AlertTriangle } from '../components/Icons'
 import type { PackRecord } from '../types'
 
 const STATUS_LABEL: Record<PackRecord['status'], string> = {
@@ -15,9 +15,9 @@ const STATUS_LABEL: Record<PackRecord['status'], string> = {
 }
 
 const STATUS_STYLE: Record<PackRecord['status'], string> = {
-  draft: 'bg-gray-100 text-gray-600',
-  needs_review: 'bg-amber-50 text-amber-700',
-  ready_to_export: 'bg-emerald-50 text-emerald-700',
+  draft: 'bg-status-draft-bg text-status-draft-fg',
+  needs_review: 'bg-status-needsreview-bg text-status-needsreview-fg',
+  ready_to_export: 'bg-status-verified-bg text-status-verified-fg',
   exported: 'bg-brand-50 text-brand-700',
 }
 
@@ -35,7 +35,7 @@ function wizardStepFor(pack: PackRecord) {
 }
 
 export default function Dashboard() {
-  const { session } = useAuth()
+  const { ddb, identityId } = useAuth()
   const navigate = useNavigate()
   const [packs, setPacks] = useState<PackRecord[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -43,10 +43,9 @@ export default function Dashboard() {
   useEffect(() => {
     let active = true
     async function load() {
-      if (!session) return
+      if (!ddb || !identityId) return
       try {
-        const { ddb } = await resolveIdentity(session.idToken)
-        const items = await listPacks(ddb, session.sub)
+        const items = await listPacks(ddb, identityId)
         if (active) setPacks(items)
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : 'Failed to load packs')
@@ -56,7 +55,7 @@ export default function Dashboard() {
     return () => {
       active = false
     }
-  }, [session])
+  }, [ddb, identityId])
 
   const inProgress = packs?.filter((p) => p.status === 'draft' || p.status === 'needs_review').length ?? 0
   const readyToExport = packs?.filter((p) => p.status === 'ready_to_export').length ?? 0
@@ -81,9 +80,21 @@ export default function Dashboard() {
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="In progress" value={inProgress} hint="Packs being reviewed" tone="brand" />
-        <StatCard label="Ready to export" value={readyToExport} hint="All sections approved" tone="emerald" />
-        <StatCard label="Open gaps" value={openGaps} hint="Where the library has no evidence" tone="orange" />
+        <StatCard label="In progress" value={inProgress} hint="Packs being reviewed" tone="brand" icon={EyeIcon} />
+        <StatCard
+          label="Ready to export"
+          value={readyToExport}
+          hint="All sections approved"
+          tone="emerald"
+          icon={DownloadIcon}
+        />
+        <StatCard
+          label="Open gaps"
+          value={openGaps}
+          hint="Where the library has no evidence"
+          tone="orange"
+          icon={AlertTriangle}
+        />
       </div>
 
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
@@ -179,20 +190,32 @@ function StatCard({
   value,
   hint,
   tone,
+  icon: Icon,
 }: {
   label: string
   value: number
   hint: string
   tone: 'brand' | 'emerald' | 'orange'
+  icon: (props: { width?: number; height?: number }) => ReactElement
 }) {
   const toneStyle = {
     brand: 'text-brand-700',
-    emerald: 'text-emerald-700',
-    orange: 'text-orange-700',
+    emerald: 'text-status-verified-fg',
+    orange: 'text-status-gap-fg',
+  }[tone]
+  const chipStyle = {
+    brand: 'bg-brand-50 text-brand-600',
+    emerald: 'bg-status-verified-bg text-status-verified-fg',
+    orange: 'bg-status-gap-bg text-status-gap-fg',
   }[tone]
   return (
     <div className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
-      <p className={`text-sm font-medium ${toneStyle}`}>{label}</p>
+      <div className="flex items-start justify-between">
+        <p className={`text-sm font-medium ${toneStyle}`}>{label}</p>
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${chipStyle}`}>
+          <Icon width={16} height={16} />
+        </span>
+      </div>
       <p className="mt-1 text-3xl font-semibold text-gray-900">{value}</p>
       <p className="mt-1 text-xs text-gray-400">{hint}</p>
     </div>

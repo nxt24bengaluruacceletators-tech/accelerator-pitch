@@ -2,27 +2,25 @@ import { useEffect, useState } from 'react'
 import { AppLayout } from '../components/AppLayout'
 import { SourceBadge } from '../components/Badges'
 import { useAuth } from '../state/AuthContext'
-import { resolveIdentity } from '../lib/awsCredentials'
 import { listApprovals } from '../lib/store'
 import type { ApprovalEntry } from '../types'
 
 export default function Library() {
-  const { session } = useAuth()
+  const { ddb, identityId } = useAuth()
   const [approvals, setApprovals] = useState<ApprovalEntry[] | null>(null)
 
   useEffect(() => {
     let active = true
     async function load() {
-      if (!session) return
-      const { ddb } = await resolveIdentity(session.idToken)
-      const items = await listApprovals(ddb, session.sub)
+      if (!ddb || !identityId) return
+      const items = await listApprovals(ddb, identityId)
       if (active) setApprovals(items)
     }
     void load()
     return () => {
       active = false
     }
-  }, [session])
+  }, [ddb, identityId])
 
   return (
     <AppLayout>

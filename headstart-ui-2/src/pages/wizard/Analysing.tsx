@@ -5,7 +5,8 @@ import { WizardStepper } from '../../components/WizardStepper'
 import { useAuth } from '../../state/AuthContext'
 import { usePackWizard } from '../../state/PackWizardContext'
 import { runRfpAnalysis, TOOL_LABELS } from '../../lib/agent'
-import { CheckCircle } from '../../components/Icons'
+import { CheckCircle, ShieldIcon } from '../../components/Icons'
+import { SourceBadge } from '../../components/Badges'
 
 const CHECKLIST_ORDER = [
   'Read the RFP',
@@ -54,6 +55,9 @@ export default function Analysing() {
 
   const progressPct = Math.round((completed.size / CHECKLIST_ORDER.length) * 100)
 
+  const foundSoFar =
+    pack?.pack?.past_work.map((p) => ({ id: p.id, label: p.title })).slice(0, 4) ?? []
+
   return (
     <AppLayout>
       <p className="text-xs text-gray-400">Dashboard / {pack?.title ?? 'New pack'}</p>
@@ -74,22 +78,34 @@ export default function Analysing() {
               Processing
             </span>
           </div>
+          <div className="mb-1 flex items-center justify-between text-xs text-gray-500">
+            <span>
+              Step {Math.min(completed.size, CHECKLIST_ORDER.length)} of {CHECKLIST_ORDER.length}
+            </span>
+            <span>About {progressPct}% complete</span>
+          </div>
           <div className="mb-4 h-2 w-full overflow-hidden rounded-full bg-gray-100">
             <div className="h-full bg-brand-600 transition-all" style={{ width: `${progressPct}%` }} />
           </div>
           <ul className="space-y-3">
-            {CHECKLIST_ORDER.map((item) => {
+            {CHECKLIST_ORDER.map((item, idx) => {
               const done = completed.has(item)
+              const isCurrent = !done && idx === completed.size
               return (
                 <li key={item} className="flex items-center gap-3">
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                      done ? 'bg-emerald-500 text-white' : 'border-2 border-gray-200'
+                      done
+                        ? 'bg-status-verified-fg text-white'
+                        : isCurrent
+                          ? 'border-2 border-brand-600'
+                          : 'border-2 border-gray-200'
                     }`}
                   >
                     {done && <CheckCircle width={14} height={14} />}
+                    {isCurrent && <span className="h-2.5 w-2.5 rounded-full bg-brand-600" />}
                   </span>
-                  <span className={done ? 'text-gray-900' : 'text-gray-400'}>{item}</span>
+                  <span className={done || isCurrent ? 'text-gray-900' : 'text-gray-400'}>{item}</span>
                 </li>
               )
             })}
@@ -97,9 +113,30 @@ export default function Analysing() {
           {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
         </div>
 
-        <aside className="rounded-xl bg-white p-4 text-sm text-gray-500 shadow-sm ring-1 ring-gray-100">
-          <p className="font-medium text-gray-900">Headstart only uses approved, permitted documents.</p>
-          <p className="mt-1 text-xs">Where it finds nothing, it says so. A full run can take 30–60 seconds.</p>
+        <aside className="flex flex-col gap-4">
+          <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+            <p className="text-sm font-semibold text-gray-900">Found so far</p>
+            {foundSoFar.length === 0 ? (
+              <p className="mt-3 text-xs text-gray-400">Searching: retail media, APAC…</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-gray-50">
+                {foundSoFar.map((item) => (
+                  <li key={item.id} className="py-2.5 first:pt-0 last:pb-0">
+                    <p className="text-sm text-gray-900">{item.label}</p>
+                    <SourceBadge id={item.id} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="flex items-start gap-2 rounded-xl bg-status-verified-bg p-4 text-sm text-status-verified-fg">
+            <ShieldIcon width={18} height={18} className="mt-0.5 shrink-0" />
+            <div>
+              <p className="font-medium">Headstart only uses approved, permitted documents.</p>
+              <p className="mt-1 text-xs">Where it finds nothing, it says so. A full run can take 30–60 seconds.</p>
+            </div>
+          </div>
         </aside>
       </div>
     </AppLayout>

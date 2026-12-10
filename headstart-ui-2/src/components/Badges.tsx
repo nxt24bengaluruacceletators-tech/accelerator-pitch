@@ -11,9 +11,9 @@ export function SourceBadge({ id }: { id: string }) {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  verified: 'bg-emerald-50 text-emerald-700',
-  needs_review: 'bg-amber-50 text-amber-700',
-  gap: 'bg-orange-50 text-orange-700',
+  verified: 'bg-status-verified-bg text-status-verified-fg',
+  needs_review: 'bg-status-needsreview-bg text-status-needsreview-fg',
+  gap: 'bg-status-gap-bg text-status-gap-fg',
   unverified: 'bg-gray-100 text-gray-600',
 }
 

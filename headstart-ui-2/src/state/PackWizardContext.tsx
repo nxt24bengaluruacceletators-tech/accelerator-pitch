@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from './AuthContext'
-import { resolveIdentity } from '../lib/awsCredentials'
 import { getPack, logActivity, savePack } from '../lib/store'
 import type { PackRecord, PitchPack, ReviewDecision } from '../types'
 
@@ -39,18 +38,20 @@ function emptyPack(packId: string, rfpFilename: string): PackRecord {
 }
 
 export function PackWizardProvider({ children }: { children: ReactNode }) {
-  const { session } = useAuth()
+  const { ddb, identityId } = useAuth()
   const [pack, setPack] = useState<PackRecord | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const packRef = useRef<PackRecord | null>(null)
   packRef.current = pack
 
+  // The IAM row-isolation policy checks `cognito-identity.amazonaws.com:sub`,
+  // which is the Cognito Identity Pool's `identityId` — not the User Pool
+  // JWT's `sub` claim. Always partition DynamoDB rows on `identityId`.
   const withDdb = useCallback(async () => {
-    if (!session) throw new Error('Not signed in')
-    const { ddb } = await resolveIdentity(session.idToken)
-    return { ddb, sub: session.sub }
-  }, [session])
+    if (!ddb || !identityId) throw new Error('Not signed in')
+    return { ddb, sub: identityId }
+  }, [ddb, identityId])
 
   const loadPack = useCallback(
     async (packId: string) => {

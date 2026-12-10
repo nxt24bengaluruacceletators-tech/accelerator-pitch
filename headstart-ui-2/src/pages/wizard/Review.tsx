@@ -7,14 +7,13 @@ import { Sheet } from '../../components/Sheet'
 import { SourceBadge, StatusPill } from '../../components/Badges'
 import { usePackWizard } from '../../state/PackWizardContext'
 import { approveLibraryItem } from '../../lib/store'
-import { resolveIdentity } from '../../lib/awsCredentials'
 import { useAuth } from '../../state/AuthContext'
 import type { OutlineStatement } from '../../types'
 
 export default function Review() {
   const { packId = '' } = useParams()
   const navigate = useNavigate()
-  const { session } = useAuth()
+  const { ddb, identityId } = useAuth()
   const { pack, setReviewDecision, log, persist } = usePackWizard()
   const [activeKey, setActiveKey] = useState<string | null>(null)
 
@@ -40,8 +39,8 @@ export default function Review() {
     setReviewDecision(row.key, 'approved')
     for (const src of row.stmt.sources) {
       try {
-        const { ddb } = await resolveIdentity(session!.idToken)
-        await approveLibraryItem(ddb, session!.sub, src, packId)
+        if (!ddb || !identityId) continue
+        await approveLibraryItem(ddb, identityId, src, packId)
       } catch {
         // best-effort
       }

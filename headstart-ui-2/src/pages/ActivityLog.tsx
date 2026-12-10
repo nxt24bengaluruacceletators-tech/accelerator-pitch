@@ -1,27 +1,25 @@
 import { useEffect, useState } from 'react'
 import { AppLayout } from '../components/AppLayout'
 import { useAuth } from '../state/AuthContext'
-import { resolveIdentity } from '../lib/awsCredentials'
 import { listActivity } from '../lib/store'
 import type { ActivityEntry } from '../types'
 
 export default function ActivityLog() {
-  const { session } = useAuth()
+  const { ddb, identityId } = useAuth()
   const [entries, setEntries] = useState<ActivityEntry[] | null>(null)
 
   useEffect(() => {
     let active = true
     async function load() {
-      if (!session) return
-      const { ddb } = await resolveIdentity(session.idToken)
-      const items = await listActivity(ddb, session.sub)
+      if (!ddb || !identityId) return
+      const items = await listActivity(ddb, identityId)
       if (active) setEntries(items)
     }
     void load()
     return () => {
       active = false
     }
-  }, [session])
+  }, [ddb, identityId])
 
   return (
     <AppLayout>
