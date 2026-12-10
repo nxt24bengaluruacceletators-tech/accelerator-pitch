@@ -5,3 +5,4 @@ dist
 infra/node_modules
 infra/cdk.out
 infra/dist
+*.tsbuildinfo
