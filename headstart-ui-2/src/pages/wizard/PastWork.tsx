@@ -7,19 +7,20 @@ import { Button } from '../../components/Button'
 import { WizardActionBar } from '../../components/WizardActionBar'
 import { SourceBadge, GapBanner } from '../../components/Badges'
 import { usePackWizard } from '../../state/PackWizardContext'
+import { WizardSkeleton } from '../../components/Skeleton'
 
 type Filter = 'all' | 'case_study' | 'proposal' | 'gaps'
 
 export default function PastWork() {
   const { packId = '' } = useParams()
   const navigate = useNavigate()
-  const { pack, toggleIncluded } = usePackWizard()
+  const { pack, toggleIncluded, loading } = usePackWizard()
   const [filter, setFilter] = useState<Filter>('all')
 
   if (!pack?.pack) {
     return (
       <AppLayout>
-        <p className="text-sm text-gray-400">No analysis yet for this pack.</p>
+        {loading ? <WizardSkeleton /> : <p className="text-sm text-gray-400">No analysis yet for this pack.</p>}
       </AppLayout>
     )
   }

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from './Button'
 import { AlertTriangle, CloseIcon } from './Icons'
 import { computeMetrics, computeScoreRows } from '../lib/metrics'
+import { SkeletonBlock, SkeletonText } from './Skeleton'
 import type { PitchPack } from '../types'
 
 export type DetailsTab = 'found' | 'readiness' | 'confidence'
@@ -15,8 +16,23 @@ const TABS: { key: DetailsTab; label: string }[] = [
 interface DetailsPanelProps {
   open: boolean
   onClose: () => void
-  pack: PitchPack
+  pack: PitchPack | null
   initialTab?: DetailsTab
+  /** Show a skeleton instead of tab content while the pack is still hydrating. */
+  loading?: boolean
+}
+
+function DetailsSkeleton() {
+  return (
+    <div className="space-y-4">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+          <SkeletonText width="w-1/3" className="mb-3" />
+          <SkeletonBlock className="h-16 w-full" />
+        </div>
+      ))}
+    </div>
+  )
 }
 
 /**
@@ -27,7 +43,7 @@ interface DetailsPanelProps {
  * what makes long tab content scroll independently instead of clipping or
  * pushing the header/footer out of view.
  */
-export function DetailsPanel({ open, onClose, pack, initialTab = 'found' }: DetailsPanelProps) {
+export function DetailsPanel({ open, onClose, pack, initialTab = 'found', loading = false }: DetailsPanelProps) {
   const [tab, setTab] = useState<DetailsTab>(initialTab)
 
   useEffect(() => {
@@ -36,7 +52,8 @@ export function DetailsPanel({ open, onClose, pack, initialTab = 'found' }: Deta
 
   if (!open) return null
 
-  const metrics = computeMetrics(pack)
+  const showSkeleton = loading || !pack
+  const metrics = pack ? computeMetrics(pack) : null
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
@@ -76,9 +93,15 @@ export function DetailsPanel({ open, onClose, pack, initialTab = 'found' }: Deta
 
         {/* Independently scrolling content */}
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          {tab === 'found' && <FoundTab pack={pack} />}
-          {tab === 'readiness' && <ReadinessTab pack={pack} metrics={metrics} />}
-          {tab === 'confidence' && <ConfidenceTab pack={pack} metrics={metrics} />}
+          {showSkeleton || !pack || !metrics ? (
+            <DetailsSkeleton />
+          ) : (
+            <>
+              {tab === 'found' && <FoundTab pack={pack} />}
+              {tab === 'readiness' && <ReadinessTab pack={pack} metrics={metrics} />}
+              {tab === 'confidence' && <ConfidenceTab pack={pack} metrics={metrics} />}
+            </>
+          )}
         </div>
 
         {/* Sticky footer */}

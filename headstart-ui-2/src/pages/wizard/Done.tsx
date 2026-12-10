@@ -1,20 +1,37 @@
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../../components/AppLayout'
 import { Breadcrumb } from '../../components/Breadcrumb'
 import { WizardStepper } from '../../components/WizardStepper'
 import { Button } from '../../components/Button'
 import { WizardActionBar } from '../../components/WizardActionBar'
+import { WizardSkeleton } from '../../components/Skeleton'
 import { usePackWizard } from '../../state/PackWizardContext'
+import { buildSlides, downloadBlob, exportPpt } from '../../lib/exportPack'
 
 export default function Done() {
   const { packId = '' } = useParams()
   const navigate = useNavigate()
-  const { pack } = usePackWizard()
+  const { pack, loading } = usePackWizard()
+  const [redownloading, setRedownloading] = useState(false)
+
+  async function downloadAgain() {
+    if (!pack?.pack) return
+    setRedownloading(true)
+    try {
+      const slides = buildSlides(pack, { includeEvidenceAppendix: true, includeGapsPage: true, includeReviewerLog: false })
+      const blob = await exportPpt(slides)
+      const filenameBase = pack.title.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'pitch-pack'
+      downloadBlob(blob, `${filenameBase}.pptx`)
+    } finally {
+      setRedownloading(false)
+    }
+  }
 
   if (!pack) {
     return (
       <AppLayout>
-        <p className="text-sm text-gray-400">Pack not found.</p>
+        {loading ? <WizardSkeleton /> : <p className="text-sm text-gray-400">Pack not found.</p>}
       </AppLayout>
     )
   }
@@ -62,6 +79,9 @@ export default function Done() {
 
       <WizardActionBar>
         <Button onClick={() => navigate('/packs')}>Back to dashboard</Button>
+        <Button disabled={redownloading} onClick={() => void downloadAgain()}>
+          {redownloading ? 'Preparing…' : 'Download again'}
+        </Button>
         <Button
           variant="primary"
           onClick={() => navigate(`/packs/${crypto.randomUUID()}/upload`)}

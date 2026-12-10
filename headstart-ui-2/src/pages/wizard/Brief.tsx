@@ -7,12 +7,13 @@ import { Button } from '../../components/Button'
 import { WizardActionBar } from '../../components/WizardActionBar'
 import { DetailsPanel, type DetailsTab } from '../../components/DetailsPanel'
 import { usePackWizard } from '../../state/PackWizardContext'
+import { WizardSkeleton } from '../../components/Skeleton'
 import { computeMetrics } from '../../lib/metrics'
 
 export default function Brief() {
   const { packId = '' } = useParams()
   const navigate = useNavigate()
-  const { pack } = usePackWizard()
+  const { pack, loading } = usePackWizard()
   const [detailsTab, setDetailsTab] = useState<DetailsTab | null>(null)
 
   const metrics = useMemo(() => computeMetrics(pack?.pack ?? null), [pack])
@@ -20,7 +21,7 @@ export default function Brief() {
   if (!pack?.pack) {
     return (
       <AppLayout>
-        <p className="text-sm text-gray-400">No analysis yet for this pack.</p>
+        {loading ? <WizardSkeleton /> : <p className="text-sm text-gray-400">No analysis yet for this pack.</p>}
       </AppLayout>
     )
   }

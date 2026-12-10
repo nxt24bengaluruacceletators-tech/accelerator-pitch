@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AppLayout } from '../components/AppLayout'
 import { useAuth } from '../state/AuthContext'
 import { listActivity } from '../lib/store'
+import { SkeletonListRows } from '../components/Skeleton'
 import type { ActivityEntry } from '../types'
 
 export default function ActivityLog() {
@@ -29,7 +30,7 @@ export default function ActivityLog() {
 
       <div className="mt-6 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:p-6">
         {entries === null ? (
-          <p className="text-sm text-gray-400">Loading…</p>
+          <SkeletonListRows />
         ) : entries.length === 0 ? (
           <p className="text-sm text-gray-400">No activity yet.</p>
         ) : (

@@ -14,7 +14,9 @@
     "@aws-sdk/client-cognito-identity": "^3.996.10",
     "@aws-sdk/client-dynamodb": "^3.996.10",
     "@aws-sdk/util-dynamodb": "^3.996.10",
+    "jspdf": "^4.2.1",
     "jszip": "^3.10.2",
+    "pptxgenjs": "^4.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^6.30.6"

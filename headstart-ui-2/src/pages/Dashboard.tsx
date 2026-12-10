@@ -5,6 +5,7 @@ import { Button } from '../components/Button'
 import { useAuth } from '../state/AuthContext'
 import { listPacks } from '../lib/store'
 import { EyeIcon, DownloadIcon, AlertTriangle, SearchIcon } from '../components/Icons'
+import { SkeletonTableRows, SkeletonBlock } from '../components/Skeleton'
 import type { PackRecord } from '../types'
 
 const STATUS_LABEL: Record<PackRecord['status'], string> = {
@@ -129,8 +130,16 @@ export default function Dashboard() {
     <AppLayout header={header}>
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
 
-      <div className="mb-4 flex items-center gap-2">
-        <div className="relative w-full max-w-sm">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-sm font-semibold text-gray-900">
+          Pitch packs
+          {packs && (
+            <span className="ml-2 font-normal text-gray-400">
+              {filtered.length} pack{filtered.length === 1 ? '' : 's'}
+            </span>
+          )}
+        </h2>
+        <div className="relative w-full sm:w-80">
           <SearchIcon width={16} height={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="search"
@@ -143,16 +152,35 @@ export default function Dashboard() {
             className="min-h-[44px] w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
           />
         </div>
-        {packs && (
-          <p className="shrink-0 text-xs text-gray-400">
-            {filtered.length} pack{filtered.length === 1 ? '' : 's'}
-          </p>
-        )}
       </div>
 
       <div className="rounded-xl bg-white shadow-sm ring-1 ring-gray-100">
         {!packs ? (
-          <p className="p-6 text-sm text-gray-400">{error ? 'Could not load pitch packs.' : 'Loading pitch packs…'}</p>
+          error ? (
+            <p className="p-6 text-sm text-gray-400">Could not load pitch packs.</p>
+          ) : (
+            <>
+              <table className="hidden w-full text-sm md:table" aria-hidden="true">
+                <thead>
+                  <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
+                    <th className="px-5 py-3 font-medium">Pack</th>
+                    <th className="px-5 py-3 font-medium">Status</th>
+                    <th className="px-5 py-3 font-medium">Claims sourced</th>
+                    <th className="px-5 py-3 font-medium">Gaps</th>
+                    <th className="px-5 py-3 font-medium">Updated</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <SkeletonTableRows />
+                </tbody>
+              </table>
+              <div className="space-y-3 p-4 md:hidden">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <SkeletonBlock key={i} className="h-16 w-full rounded-lg" />
+                ))}
+              </div>
+            </>
+          )
         ) : filtered.length === 0 ? (
           <div className="p-8 text-center text-sm text-gray-400">
             {packs.length === 0

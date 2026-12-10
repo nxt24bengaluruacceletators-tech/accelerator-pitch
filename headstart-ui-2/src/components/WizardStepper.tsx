@@ -17,7 +17,10 @@ export function WizardStepper({ packId, current }: { packId: string; current: Wi
   const currentIndex = WIZARD_STEPS.findIndex((s) => s.key === current)
 
   return (
-    <div className="mb-4">
+    // Sticks to the top of the scrolling content area so the current step
+    // (and the ability to jump to another reachable step) stays visible on
+    // long wizard pages, instead of requiring a scroll back to the top.
+    <div className="sticky top-0 z-10 -mx-4 mb-4 bg-gray-50 px-4 pb-3 pt-2 md:-mx-8 md:px-8">
       {/* Compact indicator on mobile */}
       <p className="mb-2 text-sm font-medium text-gray-500 sm:hidden">
         Step {currentIndex + 1} of {WIZARD_STEPS.length} · {WIZARD_STEPS[currentIndex].label}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AppLayout } from '../components/AppLayout'
 import { SourceBadge } from '../components/Badges'
+import { SkeletonListRows } from '../components/Skeleton'
 import { useAuth } from '../state/AuthContext'
 import { listApprovals } from '../lib/store'
 import type { ApprovalEntry } from '../types'
@@ -32,7 +33,7 @@ export default function Library() {
 
       <div className="mt-6 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:p-6">
         {approvals === null ? (
-          <p className="text-sm text-gray-400">Loading…</p>
+          <SkeletonListRows />
         ) : approvals.length === 0 ? (
           <p className="text-sm text-gray-400">
             No items approved yet. Approve a statement during review to add it here.

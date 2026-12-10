@@ -8,6 +8,7 @@ import { WizardActionBar } from '../../components/WizardActionBar'
 import { Sheet } from '../../components/Sheet'
 import { SourceBadge, StatusPill } from '../../components/Badges'
 import { usePackWizard } from '../../state/PackWizardContext'
+import { WizardSkeleton } from '../../components/Skeleton'
 import { approveLibraryItem } from '../../lib/store'
 import { useAuth } from '../../state/AuthContext'
 import type { OutlineStatement } from '../../types'
@@ -16,13 +17,13 @@ export default function Review() {
   const { packId = '' } = useParams()
   const navigate = useNavigate()
   const { ddb, identityId } = useAuth()
-  const { pack, setReviewDecision, log, persist } = usePackWizard()
+  const { pack, setReviewDecision, log, persist, loading } = usePackWizard()
   const [activeKey, setActiveKey] = useState<string | null>(null)
 
   if (!pack?.pack) {
     return (
       <AppLayout>
-        <p className="text-sm text-gray-400">No analysis yet for this pack.</p>
+        {loading ? <WizardSkeleton /> : <p className="text-sm text-gray-400">No analysis yet for this pack.</p>}
       </AppLayout>
     )
   }

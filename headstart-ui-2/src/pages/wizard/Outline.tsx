@@ -6,16 +6,17 @@ import { Button } from '../../components/Button'
 import { WizardActionBar } from '../../components/WizardActionBar'
 import { SourceBadge, StatusPill } from '../../components/Badges'
 import { usePackWizard } from '../../state/PackWizardContext'
+import { WizardSkeleton } from '../../components/Skeleton'
 
 export default function Outline() {
   const { packId = '' } = useParams()
   const navigate = useNavigate()
-  const { pack } = usePackWizard()
+  const { pack, loading } = usePackWizard()
 
   if (!pack?.pack) {
     return (
       <AppLayout>
-        <p className="text-sm text-gray-400">No analysis yet for this pack.</p>
+        {loading ? <WizardSkeleton /> : <p className="text-sm text-gray-400">No analysis yet for this pack.</p>}
       </AppLayout>
     )
   }

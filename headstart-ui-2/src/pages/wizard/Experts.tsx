@@ -6,16 +6,18 @@ import { Button } from '../../components/Button'
 import { WizardActionBar } from '../../components/WizardActionBar'
 import { SourceBadge, GapBanner } from '../../components/Badges'
 import { usePackWizard } from '../../state/PackWizardContext'
+import { WizardSkeleton } from '../../components/Skeleton'
+import { Avatar } from '../../components/Avatar'
 
 export default function Experts() {
   const { packId = '' } = useParams()
   const navigate = useNavigate()
-  const { pack, toggleIncluded } = usePackWizard()
+  const { pack, toggleIncluded, loading } = usePackWizard()
 
   if (!pack?.pack) {
     return (
       <AppLayout>
-        <p className="text-sm text-gray-400">No analysis yet for this pack.</p>
+        {loading ? <WizardSkeleton /> : <p className="text-sm text-gray-400">No analysis yet for this pack.</p>}
       </AppLayout>
     )
   }
@@ -44,9 +46,7 @@ export default function Experts() {
             <div key={expert.id} className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:p-5">
               <div className="mb-3 flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
-                    {expert.role_title.slice(0, 1)}
-                  </div>
+                  <Avatar seed={expert.id} label={expert.role_title} size="md" />
                   <div>
                     <p className="font-semibold text-gray-900">{expert.id}</p>
                     <p className="text-xs text-gray-500">{expert.role_title}</p>

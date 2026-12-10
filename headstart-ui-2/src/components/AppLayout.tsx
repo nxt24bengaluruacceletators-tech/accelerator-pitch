@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
 import { LogoMark } from './LogoMark'
+import { Avatar } from './Avatar'
 import {
   ArtefactsIcon,
   ChevronRight,
@@ -75,6 +76,7 @@ function SidebarFooter({ collapsed }: { collapsed?: boolean }) {
           className="h-2 w-2 rounded-full bg-emerald-500"
           title="Approved library — Connected · sample data"
         />
+        <Avatar seed={session?.email ?? 'signed-out'} size="sm" title={session?.email ?? 'Signed out'} />
         <button
           onClick={signOut}
           title="Sign out"
@@ -93,13 +95,16 @@ function SidebarFooter({ collapsed }: { collapsed?: boolean }) {
         Approved library — Connected · sample data
       </div>
       <div className="flex items-center justify-between gap-2 px-1">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-gray-900">{session?.email ?? 'Signed out'}</p>
-          <p className="text-xs text-gray-400">Bid manager</p>
+        <div className="flex min-w-0 items-center gap-2">
+          <Avatar seed={session?.email ?? 'signed-out'} size="sm" />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-gray-900">{session?.email ?? 'Signed out'}</p>
+            <p className="text-xs text-gray-400">Bid manager</p>
+          </div>
         </div>
         <button
           onClick={signOut}
-          className="min-h-[44px] rounded-lg px-2 text-xs font-medium text-gray-500 hover:bg-gray-100"
+          className="min-h-[44px] shrink-0 rounded-lg px-2 text-xs font-medium text-gray-500 hover:bg-gray-100"
         >
           Sign out
         </button>
@@ -207,7 +212,14 @@ export function AppLayout({ children, header }: { children: ReactNode; header?: 
       <main className="min-w-0 flex-1 overflow-y-auto bg-gray-50">
         <div className="mx-auto w-full max-w-[1200px] px-4 py-5 md:px-8 md:py-6">
           {header && <div className="sticky top-0 z-10 -mx-4 bg-gray-50 px-4 pb-4 md:-mx-8 md:px-8">{header}</div>}
-          {children}
+          {/* `children` (which may end in a `sticky bottom-0` WizardActionBar)
+              is wrapped in its own block box so that sticky box is bounded by
+              *this* wrapper's edges, not the whole scroll container. Once the
+              wrapper's own bottom scrolls past the viewport, the action bar
+              naturally un-sticks instead of floating on top of the footer
+              below it — that's what previously caused the bar to visually
+              collide with/clip the footer text. */}
+          <div>{children}</div>
           <Footer />
         </div>
       </main>
