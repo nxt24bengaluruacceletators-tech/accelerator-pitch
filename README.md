@@ -2,6 +2,66 @@
 
 An AI agent that turns an unseen RFP into a reviewed, branded pitch pack — built on Amazon Bedrock AgentCore.
 
+## Team
+
+| | |
+|---|---|
+| **Team name** | Accelerator |
+| **Location** | Bengaluru |
+| **Community** | Accelerator |
+
+## Live demo
+
+| App | URL | Notes |
+|---|---|---|
+| **UI v2** (current, `headstart-ui-2/`) | **https://d3m5b2p8kjdagx.cloudfront.net** | Persistent — hosted on S3 + CloudFront, independent of this workshop environment. |
+| **UI v1** (`headstart-ui/`) | `$WORKSHOP_URL/app/8511/` (resolves to a URL like `https://d2j2kp2ys0nxqi.cloudfront.net/app/8511/`) | Only reachable while this workshop instance and its local dev server are running — not a persistent link. |
+
+Sign in with the shared demo Cognito user (see [`PitchPilotAgent/docs/UI_INTEGRATION.md`](PitchPilotAgent/docs/UI_INTEGRATION.md) — credentials are intentionally kept out of the repo).
+
+## What we built, in short
+
+Upload an RFP → the agent researches it against an approved evidence library and live industry data,
+citing every claim and flagging anything it can't back up → a human reviewer approves or flags each
+statement → export a branded, presentation-ready PPT/PDF deck. See **What we built** below for the full
+breakdown, and **How it's built** for the stack.
+
+## How to run it
+
+```bash
+# Agent (backend) — local dev
+cd PitchPilotAgent && agentcore dev --port 8090
+# Agent — deploy to AWS
+agentcore deploy
+
+# UI v1 — React/Vite SPA, calls the agent + DynamoDB directly from the browser
+cd headstart-ui && npm install && npm run dev
+
+# UI v2 — independent rewrite of the same UI, same backend contract
+cd headstart-ui-2 && npm install && npm run dev -- --port 8512
+# UI v2 — build + deploy to its own S3/CloudFront stack
+cd headstart-ui-2 && npm run deploy
+```
+
+## AWS services used
+
+- **Amazon Bedrock** — model invocation (Claude, via AgentCore Runtime)
+- **Amazon Bedrock AgentCore** — agent hosting/runtime, memory, web search, observability
+- **Amazon Cognito** — User Pool (sign-in) + Identity Pool (temporary AWS credentials for the browser)
+- **Amazon DynamoDB** — pitch packs, approvals, activity log; Streams → Lambda mirror for the audit trail
+- **AWS Lambda** — DynamoDB Streams processing for the tamper-resistant activity log
+- **Amazon S3** — static hosting for the UI v2 build, deployment artifacts
+- **Amazon CloudFront** — CDN/HTTPS in front of the S3-hosted UI v2, and in front of this workshop environment itself
+- **AWS CDK** — infrastructure as code for both the agent runtime (`PitchPilotAgent/agentcore/cdk`) and the UI v2 hosting stack (`headstart-ui-2/infra`)
+
+## Other services / libraries used
+
+- **Strands Agents SDK** — the agent framework running on AgentCore Runtime
+- **React + Vite + TypeScript + Tailwind CSS** — both frontends
+- **pptxgenjs / jsPDF** — client-side PPT/PDF export generation
+- **SQLite + Titan embeddings** — local permission-filtered knowledge retrieval
+- **amazon-cognito-identity-js / AWS SDK for JavaScript v3** — auth + DynamoDB access from the browser
+
 ## The business case
 
 Responding to an RFP is slow and manual: find relevant past case studies and proposals, match the right
@@ -59,12 +119,15 @@ Full details: [`docs/DATA_SECURITY.md`](docs/DATA_SECURITY.md), [`docs/RESPONSIB
 
 ```
 PitchPilotAgent/   agent code, tools, evals, tests  (agentcore dev / agentcore deploy)
-headstart-ui/      React frontend (Vite dev server)
+headstart-ui/      React frontend v1 (Vite dev server, served via $WORKSHOP_URL/app/8511/)
+headstart-ui-2/    React frontend v2 — independent rewrite, same backend, hosted on its own S3/CloudFront
 docs/              architecture, security, responsible-AI, audit-trail write-ups
 brand-templates-reference/   client-provided PPT templates (source of theme/logo data)
 ```
 
 ## Getting started
+
+See **How to run it** above for the quick version. In short:
 
 ```bash
 # Agent — local dev
@@ -73,6 +136,9 @@ cd PitchPilotAgent && agentcore dev --port 8090
 # Agent — deploy
 agentcore deploy
 
-# Frontend
+# Frontend v1
 cd headstart-ui && npm install && npm run dev
+
+# Frontend v2
+cd headstart-ui-2 && npm install && npm run dev -- --port 8512
 ```
