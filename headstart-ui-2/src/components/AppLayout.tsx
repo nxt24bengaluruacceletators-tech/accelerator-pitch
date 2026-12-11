@@ -113,10 +113,16 @@ function SidebarFooter({ collapsed }: { collapsed?: boolean }) {
   )
 }
 
+// A visually distinct full-bleed band — a slightly darker shade than the
+// page body plus a top border — so the footer reads as a clearly separate
+// footer, not just trailing text floating at the same background as the
+// content above it.
 function Footer() {
   return (
-    <footer className="mt-10 border-t border-gray-100 py-5 text-center text-xs text-gray-400">
-      Headstart · Prototype · NXT24 BLR Accelerators · CH011 · Sample data only
+    <footer className="mt-10 border-t border-gray-200 bg-gray-100/80">
+      <div className="mx-auto max-w-[1200px] px-4 py-5 text-center text-xs text-gray-400 md:px-8">
+        Headstart · Prototype · NXT24 BLR Accelerators · CH011 · Sample data only
+      </div>
     </footer>
   )
 }
@@ -246,8 +252,10 @@ export function AppLayout({
               bar naturally un-sticks instead of floating on top of whatever
               follows it. */}
           <div>{children}</div>
-          {!hideFooter && <Footer />}
         </div>
+        {/* Full-bleed, outside the centered max-width column, so its
+            distinct background spans the whole content area. */}
+        {!hideFooter && <Footer />}
       </main>
     </div>
   )

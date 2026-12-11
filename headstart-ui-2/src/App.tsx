@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './state/AuthContext'
 import { AnalysisProvider } from './state/AnalysisContext'
@@ -20,6 +20,46 @@ const Outline = lazy(() => import('./pages/wizard/Outline'))
 const Review = lazy(() => import('./pages/wizard/Review'))
 const Export = lazy(() => import('./pages/wizard/Export'))
 const Done = lazy(() => import('./pages/wizard/Done'))
+
+// Each page is its own lazy-loaded chunk (kept — see build output, every
+// route still ships as a separate file for a fast first paint), but
+// Suspense is a single boundary around the whole <Routes>. The FIRST time
+// you visit a given route, React has to suspend while that chunk's network
+// request completes, which blanks out everything inside the boundary
+// (the sidebar included, since AppLayout lives inside each page chunk) and
+// shows the "Loading…" fallback — on a real network this reads exactly
+// like a full document reload/refresh even though it's a pure SPA
+// transition. Fire off the same dynamic import()s for every route right
+// after first paint (low priority, well after the initial chunk is done)
+// so the module cache is warm by the time the user actually clicks through
+// the wizard — lazy() then resolves from cache with no visible fallback.
+const PREFETCHABLE_CHUNKS = [
+  () => import('./pages/SignIn'),
+  () => import('./pages/Dashboard'),
+  () => import('./pages/Library'),
+  () => import('./pages/ActivityLog'),
+  () => import('./pages/Help'),
+  () => import('./pages/Explore'),
+  () => import('./pages/wizard/Upload'),
+  () => import('./pages/wizard/Analysing'),
+  () => import('./pages/wizard/Brief'),
+  () => import('./pages/wizard/PastWork'),
+  () => import('./pages/wizard/Experts'),
+  () => import('./pages/wizard/Outline'),
+  () => import('./pages/wizard/Review'),
+  () => import('./pages/wizard/Export'),
+  () => import('./pages/wizard/Done'),
+]
+
+function useRoutePrefetch() {
+  useEffect(() => {
+    const idle = (cb: () => void) =>
+      'requestIdleCallback' in window ? requestIdleCallback(cb) : setTimeout(cb, 300)
+    idle(() => {
+      for (const load of PREFETCHABLE_CHUNKS) void load()
+    })
+  }, [])
+}
 
 function PageFallback() {
   return (
@@ -44,6 +84,7 @@ function WizardRoute({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  useRoutePrefetch()
   return (
     <AuthProvider>
       {/* AnalysisProvider is mounted once here, above the router, so an

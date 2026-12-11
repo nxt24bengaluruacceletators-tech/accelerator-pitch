@@ -66,11 +66,20 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
 
       const sessionId = crypto.randomUUID()
       const startedAt = Date.now()
-      // "Read the RFP" and "Extracted the client's ask" happen before the
-      // first tool call we can observe, so treat them as already complete.
+      // stepIndex is the 0-based index into STEP_LABELS of the step that's
+      // currently ACTIVE (in progress), not the count of completed steps —
+      // every consumer (persistStep, the toolStart handler below, and the
+      // Analysing page's `idx < stepIndex` / `idx === stepIndex` checks)
+      // relies on that single consistent meaning. Mixing up "index of
+      // current step" with "count of completed steps" (an off-by-one) is
+      // what previously made the just-started step's checklist entry show
+      // up as both the last *completed* item and the current one at once.
+      // "Read the RFP" and "Extracted the client's ask" (indices 0 and 1)
+      // happen before the first tool call we can observe, so step index 2
+      // ("Searching the approved library") is active from the start.
       let stepIndex = 2
 
-      setProgress((p) => ({ ...p, [packId]: { stepIndex, stepLabel: STEP_LABELS[stepIndex - 1], done: false } }))
+      setProgress((p) => ({ ...p, [packId]: { stepIndex, stepLabel: STEP_LABELS[stepIndex], done: false } }))
 
       async function persistStep(idx: number, label: string) {
         try {
@@ -113,13 +122,13 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       }
 
       async function run() {
-        await persistStep(stepIndex, STEP_LABELS[stepIndex - 1])
+        await persistStep(stepIndex, STEP_LABELS[stepIndex])
         try {
           for await (const event of runRfpAnalysis(session!.idToken, sessionId, rfpText)) {
             if (event.kind === 'toolStart') {
               const label = TOOL_LABELS[event.name]
               if (label) {
-                const idx = STEP_LABELS.indexOf(label) + 1
+                const idx = STEP_LABELS.indexOf(label)
                 if (idx > stepIndex) {
                   stepIndex = idx
                   setProgress((p) => ({ ...p, [packId]: { stepIndex, stepLabel: label, done: false } }))
@@ -133,7 +142,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
           }
         } catch (e) {
           const message = e instanceof Error ? e.message : 'Analysis failed'
-          setProgress((p) => ({ ...p, [packId]: { ...(p[packId] ?? { stepIndex, stepLabel: STEP_LABELS[stepIndex - 1] }), done: false, error: message } }))
+          setProgress((p) => ({ ...p, [packId]: { ...(p[packId] ?? { stepIndex, stepLabel: STEP_LABELS[stepIndex] }), done: false, error: message } }))
           try {
             const existing = await getPack(ddb!, identityId!, packId)
             if (existing) {

@@ -107,7 +107,7 @@ export default function PastWork() {
           ))}
       </div>
 
-      <p className="mt-4 text-sm text-gray-500">
+      <p className="mt-3 text-sm text-gray-500">
         {Object.values(pack.pastWorkIncluded).filter(Boolean).length} of {past_work.length} items included ·{' '}
         {past_work_gaps.length} gap{past_work_gaps.length === 1 ? '' : 's'} will appear in the pack.
       </p>

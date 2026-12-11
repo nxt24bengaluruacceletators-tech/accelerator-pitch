@@ -28,6 +28,11 @@ export default function Export() {
   const [exportingFormat, setExportingFormat] = useState<Format | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
   const [selectedSlide, setSelectedSlide] = useState(0)
+  // First-time export uses the Figma format-selector pattern: pick one
+  // format, one primary download button whose label follows the pick. The
+  // already-exported/re-download state keeps its own two-button pattern
+  // (that's a distinct, deliberate state) and doesn't use this.
+  const [format, setFormat] = useState<Format>('pptx')
 
   const slides = useMemo(() => {
     if (!pack?.pack) return []
@@ -108,28 +113,55 @@ export default function Export() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">
-          <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:p-5">
-            <p className="mb-3 text-sm font-semibold text-gray-900">{alreadyExported ? 'Re-download' : 'Download'}</p>
-            <div className="grid grid-cols-2 gap-3">
-              <Button
-                variant="primary"
-                disabled={exportingFormat !== null}
-                onClick={() => void download('pptx')}
-                className="min-h-[60px] flex-col !items-start !justify-center text-left"
-              >
-                <span>{exportingFormat === 'pptx' ? 'Exporting…' : alreadyExported ? 'Download again (PowerPoint)' : 'Download (PowerPoint)'}</span>
-                <span className="text-xs font-normal text-white/80">.pptx</span>
-              </Button>
-              <Button
-                disabled={exportingFormat !== null}
-                onClick={() => void download('pdf')}
-                className="min-h-[60px] flex-col !items-start !justify-center border border-gray-300 text-left"
-              >
-                <span>{exportingFormat === 'pdf' ? 'Exporting…' : alreadyExported ? 'Download again (PDF)' : 'Download (PDF)'}</span>
-                <span className="text-xs font-normal text-gray-400">.pdf, read-only</span>
-              </Button>
+          {alreadyExported ? (
+            <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:p-5">
+              <p className="mb-3 text-sm font-semibold text-gray-900">Re-download</p>
+              <div className="grid grid-cols-2 gap-3">
+                <Button
+                  variant="primary"
+                  disabled={exportingFormat !== null}
+                  onClick={() => void download('pptx')}
+                  className="min-h-[60px] flex-col !items-start !justify-center text-left"
+                >
+                  <span>{exportingFormat === 'pptx' ? 'Exporting…' : 'Download again (PowerPoint)'}</span>
+                  <span className="text-xs font-normal text-white/80">.pptx</span>
+                </Button>
+                <Button
+                  disabled={exportingFormat !== null}
+                  onClick={() => void download('pdf')}
+                  className="min-h-[60px] flex-col !items-start !justify-center border border-gray-300 text-left"
+                >
+                  <span>{exportingFormat === 'pdf' ? 'Exporting…' : 'Download again (PDF)'}</span>
+                  <span className="text-xs font-normal text-gray-400">.pdf, read-only</span>
+                </Button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:p-5">
+              <p className="mb-3 text-sm font-semibold text-gray-900">Format</p>
+              <div className="grid grid-cols-2 gap-3">
+                {(['pptx', 'pdf'] as Format[]).map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => setFormat(f)}
+                    aria-pressed={format === f}
+                    className={`flex min-h-[44px] items-start gap-2 rounded-lg border px-3 py-3 text-left text-sm font-medium ${
+                      format === f ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-gray-200 text-gray-600'
+                    }`}
+                  >
+                    <span
+                      className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
+                        format === f ? 'border-brand-600' : 'border-gray-300'
+                      }`}
+                    >
+                      {format === f && <span className="h-2 w-2 rounded-full bg-brand-600" />}
+                    </span>
+                    <span>{f === 'pptx' ? 'PowerPoint (.pptx)' : 'PDF (read-only)'}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {notApproved > 0 && (
             <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
@@ -228,12 +260,18 @@ export default function Export() {
 
       <WizardActionBar>
         <Button onClick={() => navigate(`/packs/${packId}/review`)}>Back</Button>
-        {alreadyExported && (
-          <Button onClick={() => navigate(`/packs/${packId}/done`)}>Go to summary</Button>
+        {alreadyExported ? (
+          <>
+            <Button onClick={() => navigate(`/packs/${packId}/done`)}>Go to summary</Button>
+            <Button variant="primary" disabled={exportingFormat !== null} onClick={() => void download('pptx')}>
+              {exportingFormat === 'pptx' ? 'Exporting…' : 'Re-export PowerPoint'}
+            </Button>
+          </>
+        ) : (
+          <Button variant="primary" disabled={exportingFormat !== null} onClick={() => void download(format)}>
+            {exportingFormat === format ? 'Exporting…' : `Download ${format === 'pptx' ? 'PowerPoint' : 'PDF'} →`}
+          </Button>
         )}
-        <Button variant="primary" disabled={exportingFormat !== null} onClick={() => void download('pptx')}>
-          {exportingFormat === 'pptx' ? 'Exporting…' : alreadyExported ? 'Re-export PowerPoint' : 'Download PowerPoint'}
-        </Button>
       </WizardActionBar>
     </AppLayout>
   )

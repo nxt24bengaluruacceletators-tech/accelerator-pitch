@@ -11,7 +11,7 @@ import { SourceBadge } from '../../components/Badges'
 export default function Analysing() {
   const { packId = '' } = useParams()
   const navigate = useNavigate()
-  const { pack } = usePackWizard()
+  const { pack, loadPack } = usePackWizard()
   const { progress, startAnalysis } = useAnalysis()
   const navigated = useRef(false)
 
@@ -34,11 +34,21 @@ export default function Analysing() {
   const done = live?.done ?? (pack?.status === 'needs_review' && !!pack.pack)
 
   useEffect(() => {
-    if (done && !navigated.current) {
-      navigated.current = true
+    if (!done || navigated.current) return
+    navigated.current = true
+    // PackWizardProvider is shared/kept mounted across the wizard's steps
+    // (by design — see PackWizardContext) rather than remounted per route,
+    // so it never notices that AnalysisContext just wrote the finished
+    // pack to DynamoDB through its own, separate getPack/savePack calls.
+    // Without an explicit refetch here, Brief would mount with the same
+    // stale in-memory `pack` (status still "processing", pack: null) and
+    // show "No analysis yet" even though the real data is already in the
+    // database — force a reload of this specific pack before handing off,
+    // so Brief renders with the real, just-finished pack on first paint.
+    void loadPack(packId).finally(() => {
       navigate(`/packs/${packId}/brief`, { replace: true })
-    }
-  }, [done, navigate, packId])
+    })
+  }, [done, navigate, packId, loadPack])
 
   const progressPct = Math.round((Math.min(stepIndex, STEP_LABELS.length) / STEP_LABELS.length) * 100)
   const foundSoFar = pack?.pack?.past_work.map((p) => ({ id: p.id, label: p.title })).slice(0, 4) ?? []
@@ -66,7 +76,7 @@ export default function Analysing() {
           </div>
           <div className="mb-1 flex items-center justify-between text-xs text-gray-500">
             <span>
-              Step {Math.min(stepIndex, STEP_LABELS.length)} of {STEP_LABELS.length}
+              Step {Math.min(stepIndex + 1, STEP_LABELS.length)} of {STEP_LABELS.length}
             </span>
             <span>About {progressPct}% complete</span>
           </div>
