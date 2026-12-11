@@ -11,6 +11,21 @@
   body {
     @apply bg-gray-50 text-gray-900 antialiased;
   }
+
+  /* Some WebKit/Chromium builds render classic (non-overlay) scrollbars
+     with up/down arrow "scrollbar-button" controls. On the Brief page's
+     persistent "Analysis details" column, that scrollbar sits right at the
+     column's right edge and its up-arrow button ends up visually stacked
+     on top of whichever card happens to be scrolled to the top of the
+     column — looking like a stray floating triangle glyph on, e.g., the
+     amber "Data quality" card. Hiding the arrow buttons app-wide keeps the
+     thumb/track but removes that artifact everywhere scrollable columns
+     like this one are used. */
+  ::-webkit-scrollbar-button {
+    display: none;
+    height: 0;
+    width: 0;
+  }
 }
 
 @keyframes slideUp {

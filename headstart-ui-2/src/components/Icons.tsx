@@ -86,6 +86,13 @@ export const CheckCircle = (p: IconProps) => (
   </svg>
 )
 
+export const InfoIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 8h.01" />
+  </svg>
+)
+
 export const AlertTriangle = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M12 4 2.5 20h19L12 4Z" />

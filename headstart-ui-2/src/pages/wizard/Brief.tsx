@@ -9,6 +9,7 @@ import { AnalysisDetailsPanel, type AnalysisTab } from '../../components/Analysi
 import { usePackWizard } from '../../state/PackWizardContext'
 import { WizardSkeleton } from '../../components/Skeleton'
 import { computeMetrics } from '../../lib/metrics'
+import { InfoIcon } from '../../components/Icons'
 
 type RequirementStatus = 'covered' | 'partly' | 'gap'
 
@@ -301,7 +302,9 @@ function MetricCard({ label, value, hint, onInfo }: { label: string; value: stri
       onClick={onInfo}
       className="rounded-xl bg-white p-5 text-left shadow-sm ring-1 ring-gray-100 transition-shadow hover:shadow-md"
     >
-      <p className="text-sm font-medium text-gray-500">{label} <span className="text-gray-300">ⓘ</span></p>
+      <p className="flex items-center gap-1.5 text-sm font-medium text-gray-500">
+        {label} <InfoIcon width={14} height={14} className="text-gray-300" />
+      </p>
       <p className="mt-1 text-3xl font-semibold text-gray-900">{value}</p>
       <p className="mt-1 text-xs text-gray-400">{hint}</p>
     </button>
