@@ -114,7 +114,12 @@ export function DetailsPanel({ open, onClose, pack, initialTab = 'found', loadin
   )
 }
 
-function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+// `FoundTab`/`ReadinessTab`/`ConfidenceTab` (and the small `Card`/`DashedBox`/
+// `Pill` building blocks they use) are exported so the Brief page's
+// persistent "Analysis details" column can reuse the exact same content —
+// just renamed/retabbed — instead of this drawer. Every OTHER page keeps
+// using this component as a drawer, unchanged.
+export function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
       <p className="text-sm font-semibold text-gray-900">{title}</p>
@@ -124,7 +129,7 @@ function Card({ title, subtitle, children }: { title: string; subtitle?: string;
   )
 }
 
-function DashedBox({ label, children }: { label?: string; children: ReactNode }) {
+export function DashedBox({ label, children }: { label?: string; children: ReactNode }) {
   return (
     <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50/70 p-3">
       {label && <p className="text-xs font-medium text-gray-400">{label}</p>}
@@ -133,7 +138,7 @@ function DashedBox({ label, children }: { label?: string; children: ReactNode })
   )
 }
 
-function Pill({ tone, children }: { tone: 'verified' | 'gap' | 'needsreview' | 'gray' | 'brand'; children: ReactNode }) {
+export function Pill({ tone, children }: { tone: 'verified' | 'gap' | 'needsreview' | 'gray' | 'brand'; children: ReactNode }) {
   const style = {
     verified: 'bg-status-verified-bg text-status-verified-fg',
     gap: 'bg-status-gap-bg text-status-gap-fg',
@@ -144,7 +149,7 @@ function Pill({ tone, children }: { tone: 'verified' | 'gap' | 'needsreview' | '
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${style}`}>{children}</span>
 }
 
-function FoundTab({ pack }: { pack: PitchPack }) {
+export function FoundTab({ pack }: { pack: PitchPack }) {
   const matched = pack.past_work.length
   const missing = pack.past_work_gaps.length
   const partly = 0
@@ -205,7 +210,7 @@ function LegendDot({ colorClass, label }: { colorClass: string; label: string })
   )
 }
 
-function ReadinessTab({ pack, metrics }: { pack: PitchPack; metrics: ReturnType<typeof computeMetrics> }) {
+export function ReadinessTab({ pack, metrics }: { pack: PitchPack; metrics: ReturnType<typeof computeMetrics> }) {
   const strengths = metrics.readiness.notes.filter((n) => n.startsWith('+'))
   const weaknesses = metrics.readiness.notes.filter((n) => n.startsWith('−') || n.startsWith('-'))
   const statusTone = metrics.readiness.score >= 3 ? 'verified' : metrics.readiness.score >= 0 ? 'needsreview' : 'gap'
@@ -290,7 +295,7 @@ function ReadinessTab({ pack, metrics }: { pack: PitchPack; metrics: ReturnType<
   )
 }
 
-function ConfidenceTab({ pack, metrics }: { pack: PitchPack; metrics: ReturnType<typeof computeMetrics> }) {
+export function ConfidenceTab({ pack, metrics }: { pack: PitchPack; metrics: ReturnType<typeof computeMetrics> }) {
   const { rfp_analysis } = pack
   const checklist = [
     { label: "Client's need stated", ok: rfp_analysis.client_goals.length > 0 },
