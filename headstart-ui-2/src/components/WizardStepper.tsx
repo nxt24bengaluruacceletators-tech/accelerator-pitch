@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { usePackWizard } from '../state/PackWizardContext'
 
 export const WIZARD_STEPS = [
   { key: 'upload', label: 'Upload' },
@@ -14,7 +15,13 @@ export type WizardStepKey = (typeof WIZARD_STEPS)[number]['key']
 
 export function WizardStepper({ packId, current }: { packId: string; current: WizardStepKey }) {
   const navigate = useNavigate()
+  const { pack } = usePackWizard()
   const currentIndex = WIZARD_STEPS.findIndex((s) => s.key === current)
+  // Every page past Upload/Brief reads from the completed analysis (pack.pack)
+  // and already renders a "no analysis yet" fallback when it's missing, so
+  // once that analysis exists every step is safe to jump to — not just the
+  // ones at or before the current step.
+  const hasAnalysis = Boolean(pack?.pack)
 
   return (
     // Sticks to the top of the scrolling content area so the current step
@@ -29,7 +36,7 @@ export function WizardStepper({ packId, current }: { packId: string; current: Wi
         {WIZARD_STEPS.map((step, idx) => {
           const done = idx < currentIndex
           const active = idx === currentIndex
-          const reachable = idx <= currentIndex
+          const reachable = idx <= currentIndex || hasAnalysis
           return (
             <div key={step.key} className="flex shrink-0 items-center gap-1 sm:gap-2">
               <button
