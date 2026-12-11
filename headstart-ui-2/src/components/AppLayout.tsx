@@ -236,14 +236,45 @@ export function AppLayout({
         </div>
       </aside>
 
-      {/* Content column scrolls independently of the sidebar. It's a plain
-          (non-flex) scroll container on purpose: a sticky `header` slot
-          (page title + summary cards, e.g. on the Dashboard) and a sticky
-          footer/action bar further down both rely on normal block-flow
-          sticky behavior relative to this scrolling ancestor, which is
-          simpler to reason about than nesting more flex-grow containers. */}
-      <main className="min-w-0 flex-1 overflow-y-auto bg-gray-50">
-        <div className="mx-auto w-full max-w-[1200px] px-4 py-5 md:px-8 md:py-6">
+      {/* Content column scrolls independently of the sidebar. It's a flex
+          column scroll container: a sticky `header` slot (page title +
+          summary cards, e.g. on the Dashboard) and a sticky footer/action
+          bar further down both rely on normal block-flow sticky behavior
+          relative to this scrolling ancestor.
+          `self-start` (instead of the flex row's default stretch) +
+          `max-h-screen` lets main size to its own content, capped at the
+          viewport — without this, main was always exactly viewport-tall
+          regardless of content length, so a `sticky bottom-0` action bar
+          (which sticks to *this* element's box) always sat pinned to the
+          viewport bottom: a dead gap above it on short pages, or an
+          overlap that hid trailing content on pages a bit taller than one
+          screen. Sizing main to its real content height — and only then
+          capping/scrolling at the viewport — makes the bar sit right
+          after the real content on short pages while still correctly
+          sticking while scrolling on long ones.
+          On pages WITH the plain prototype `Footer` (i.e. `!hideFooter` —
+          pages without their own sticky action bar), we additionally want
+          the opposite-looking but complementary behavior: the footer
+          should sit flush at the true bottom of the viewport when content
+          is short, not float right under the last card with a big void
+          below it. `min-h-screen` gives main a *floor* of one viewport's
+          height (only on these pages — wizard pages stay content-sized so
+          their action bar doesn't gain a dead gap), and making main a flex
+          column with the inner content wrapper as `flex-1` lets that
+          wrapper stretch to fill any leftover space, pushing the footer
+          down to the bottom edge. When content is taller than one
+          viewport, the wrapper simply renders at its real (larger) content
+          size instead of shrinking, main grows past the floor, and
+          `max-h-screen` + `overflow-y-auto` take over so the footer still
+          ends up below all content, reachable by scrolling. */}
+      <main
+        className={`flex min-w-0 max-h-screen flex-col overflow-y-auto bg-gray-50 md:flex-1 md:self-start ${
+          hideFooter ? '' : 'min-h-screen'
+        }`}
+      >
+        <div
+          className={`mx-auto w-full max-w-[1200px] px-4 py-5 md:px-8 md:py-6 ${hideFooter ? '' : 'flex-1'}`}
+        >
           {header && <div className="sticky top-0 z-10 -mx-4 bg-gray-50 px-4 pb-4 md:-mx-8 md:px-8">{header}</div>}
           {/* `children` (which may end in a `sticky bottom-0` WizardActionBar)
               is wrapped in its own block box so that sticky box is bounded by
@@ -254,7 +285,10 @@ export function AppLayout({
           <div>{children}</div>
         </div>
         {/* Full-bleed, outside the centered max-width column, so its
-            distinct background spans the whole content area. */}
+            distinct background spans the whole content area. Sits after
+            the `flex-1` wrapper above, so it's pushed to the bottom of
+            main's box (which has a one-viewport floor) on short pages, and
+            simply follows all content on long, scrolling pages. */}
         {!hideFooter && <Footer />}
       </main>
     </div>

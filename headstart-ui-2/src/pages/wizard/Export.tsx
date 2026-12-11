@@ -287,11 +287,18 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint: strin
       <button
         onClick={() => onChange(!checked)}
         aria-pressed={checked}
-        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? 'bg-brand-600' : 'bg-gray-200'}`}
+        className={`relative h-7 w-12 shrink-0 rounded-full text-left transition-colors ${checked ? 'bg-brand-600' : 'bg-gray-200'}`}
       >
+        {/* `left-1` pins the knob's un-transformed position explicitly —
+            relying on `left`/`right: auto` here resolves (via the
+            `<button>`'s default `text-align: center`) to the knob's static
+            position sitting at the track's horizontal CENTER rather than its
+            left edge, so the `translate-x-*` slide distance below used to
+            stack on top of that center offset and push the knob flush
+            against, or fully past, the track's right edge in both states. */}
         <span
-          className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-            checked ? 'translate-x-6' : 'translate-x-1'
+          className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+            checked ? 'translate-x-5' : 'translate-x-0'
           }`}
         />
       </button>
